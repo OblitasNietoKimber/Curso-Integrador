@@ -1,18 +1,22 @@
 import { useState } from "react";
+import { ProductImage } from '../ProductImage';
+import { kitchenCompletedOrders, kitchenPreparationMinutes, kitchenAverageLabel } from '../../services/kitchenMetrics';
 import { OperationsTable } from "../caja/OperationsTable";
 import { Icon, ProductSummary } from "../caja/OperationsVisuals";
 import { Empty, Panel } from "../caja/OperationsUI";
 import { minutes, type Order, type Status } from "../../services/operationsStore";
 import { KitchenChannel, KitchenChart } from "./KitchenReferenceUI";
-import { kitchenDay, kitchenDuration, kitchenSearch, kitchenHour } from "../../services/kitchenHelpers";
+import { kitchenDay, kitchenSearch, kitchenHour } from "../../services/kitchenHelpers";
 
 export function KitchenTimes({
   orders,
+  today,
   target,
   onDetail,
   onStatus,
 }: {
   orders: Order[];
+  today: string;
   target: number;
   onDetail: (order: Order) => void;
   onStatus: (id: string, status: Status) => void;
@@ -20,16 +24,9 @@ export function KitchenTimes({
   const [channel, setChannel] = useState("Todos");
   const [search, setSearch] = useState("");
   const [period, setPeriod] = useState("Hoy");
-  const [today] = useState(() => kitchenDay(new Date().toISOString()));
   const [allAlerts, setAllAlerts] = useState(false);
   const readyAction = 'Ver detalle';
-  const complete = orders.filter(
-    (order) =>
-      order.ready &&
-      order.accepted &&
-      (period === "Todos" ||
-        kitchenDay(order.created) === today),
-  );
+  const complete = kitchenCompletedOrders(orders, period === 'Todos' ? undefined : today);
   const active = orders.filter((order) =>
     ["Recibido", "En preparación", "Listo"].includes(order.status) &&
     (!order.paid || order.status !== 'Listo'),
@@ -78,13 +75,13 @@ export function KitchenTimes({
         total: 0,
         count: 0,
       };
-      entry.total += kitchenDuration(order);
+      entry.total += kitchenPreparationMinutes(order)!;
       entry.count++;
       productTimes.set(line.product.id, entry);
     }),
   );
   const categories = [...productTimes.values()]
-    .map((p) => ({ label: p.label, image:p.image, value: Math.round(p.total / p.count) }))
+    .map((p) => ({ label: p.label, image:p.image, value: p.total / p.count }))
     .sort((a, b) => b.value - a.value)
     .slice(0, 6);
   return (
@@ -116,7 +113,7 @@ export function KitchenTimes({
           >
             {categories.map((p) => (
               <div key={p.label}>
-                <span><img src={p.image} alt=""/>{p.label}</span>
+                <span><ProductImage src={p.image} />{p.label}</span>
                 <progress
                   max={Math.max(target, ...categories.map((c) => c.value))}
                   value={p.value}
@@ -129,7 +126,7 @@ export function KitchenTimes({
                         : "green"
                   }
                 />
-                <strong>{p.value} min</strong>
+                <strong>{kitchenAverageLabel(p.value)}</strong>
               </div>
             ))}
             {!categories.length && (

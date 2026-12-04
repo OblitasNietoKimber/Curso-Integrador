@@ -1,4 +1,5 @@
 import { minutes, type Order } from "./operationsStore";
+export { kitchenDay } from './kitchenMetrics';
 
 export const kitchenSearch = (order: Order, search: string) =>
   `${order.id} ${order.customer} ${order.address} ${order.table ? `Mesa ${order.table}` : ""} ${order.items.map((item) => item.product.name).join(" ")}`
@@ -17,11 +18,6 @@ export const kitchenDuration = (order: Order) =>
         ),
       )
     : 0;
-export const kitchenDay = (date: string) => {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(date));
-  const value = (name: string) => parts.find(p => p.type === name)?.value;
-  return `${value('year')}-${value('month')}-${value('day')}`;
-};
 export const kitchenTime = (date?: string) =>
   date
     ? new Date(date).toLocaleTimeString("es-PE", {

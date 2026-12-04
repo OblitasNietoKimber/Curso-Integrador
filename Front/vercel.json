@@ -5,21 +5,229 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://curso-integrador-vbjk.onrender.com/api/:path*" },
-    { "source": "/oauth2/:path*", "destination": "https://curso-integrador-vbjk.onrender.com/oauth2/:path*" },
-    { "source": "/login/oauth2/:path*", "destination": "https://curso-integrador-vbjk.onrender.com/login/oauth2/:path*" },
-    { "source": "/((?!api(?:/|$)|oauth2(?:/|$)|login/oauth2(?:/|$)|assets(?:/|$)|images(?:/|$)|fonts(?:/|$)|favicon\\.svg$).*)", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://curso-integrador-vbjk.onrender.com/api/:path*"
+    },
+    {
+      "source": "/oauth2/:path*",
+      "destination": "https://curso-integrador-vbjk.onrender.com/oauth2/:path*"
+    },
+    {
+      "source": "/login/oauth2/:path*",
+      "destination": "https://curso-integrador-vbjk.onrender.com/login/oauth2/:path*"
+    },
+    {
+      "source": "/carta",
+      "destination": "/carta/index.html"
+    },
+    {
+      "source": "/carta/",
+      "destination": "/carta/index.html"
+    },
+    {
+      "source": "/promociones",
+      "destination": "/promociones/index.html"
+    },
+    {
+      "source": "/promociones/",
+      "destination": "/promociones/index.html"
+    },
+    {
+      "source": "/carrito",
+      "destination": "/carrito/index.html"
+    },
+    {
+      "source": "/carrito/",
+      "destination": "/carrito/index.html"
+    },
+    {
+      "source": "/iniciar-sesion",
+      "destination": "/iniciar-sesion/index.html"
+    },
+    {
+      "source": "/iniciar-sesion/",
+      "destination": "/iniciar-sesion/index.html"
+    },
+    {
+      "source": "/registrarse",
+      "destination": "/registrarse/index.html"
+    },
+    {
+      "source": "/registrarse/",
+      "destination": "/registrarse/index.html"
+    },
+    {
+      "source": "/recuperar-contrasena",
+      "destination": "/recuperar-contrasena/index.html"
+    },
+    {
+      "source": "/recuperar-contrasena/",
+      "destination": "/recuperar-contrasena/index.html"
+    },
+    {
+      "source": "/restablecer-contrasena",
+      "destination": "/restablecer-contrasena/index.html"
+    },
+    {
+      "source": "/restablecer-contrasena/",
+      "destination": "/restablecer-contrasena/index.html"
+    },
+    {
+      "source": "/mi-cuenta",
+      "destination": "/mi-cuenta/index.html"
+    },
+    {
+      "source": "/mi-cuenta/",
+      "destination": "/mi-cuenta/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/admin/",
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/caja",
+      "destination": "/caja/index.html"
+    },
+    {
+      "source": "/caja/",
+      "destination": "/caja/index.html"
+    },
+    {
+      "source": "/cocina",
+      "destination": "/cocina/index.html"
+    },
+    {
+      "source": "/cocina/",
+      "destination": "/cocina/index.html"
+    },
+    {
+      "source": "/mi-cuenta/:path*",
+      "destination": "/mi-cuenta/index.html"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/caja/:path*",
+      "destination": "/caja/index.html"
+    },
+    {
+      "source": "/cocina/:path*",
+      "destination": "/cocina/index.html"
+    },
+    {
+      "source": "/((?!api(?:/|$)|oauth2(?:/|$)|login/oauth2(?:/|$)|assets(?:/|$)|images(?:/|$)|fonts(?:/|$)|favicon\\.(?:png|svg)$|robots\\.txt$|sitemap\\.xml$).*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
       "source": "/api/:path*",
-      "headers": [{ "key": "Cache-Control", "value": "private, no-store, max-age=0" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store, max-age=0"
+        }
+      ]
     },
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    },
+    {
+      "source": "/carrito/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/iniciar-sesion/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/registrarse/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/recuperar-contrasena/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/restablecer-contrasena/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/mi-cuenta/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/admin/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/caja/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/cocina/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
       ]
     }
   ]

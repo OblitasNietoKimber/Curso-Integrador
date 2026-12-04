@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ProductImage } from '../ProductImage';
 import { Icon } from "../caja/OperationsVisuals";
 import { Empty } from "../caja/OperationsUI";
 import { type Order, type Status } from "../../services/operationsStore";
@@ -132,7 +133,7 @@ export function KitchenIncoming({
               <div className="ops-incoming-products">
                 {order.items.map((line, i) => (
                   <div key={`${line.product.id}-${i}`}>
-                    <img src={line.product.image || '/images/operations/plato-placeholder.svg'} alt="" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = '/images/operations/plato-placeholder.svg'; }} />
+                    <ProductImage src={line.product.image} />
                     <div>
                       <strong>
                         {line.count} × {line.product.name}

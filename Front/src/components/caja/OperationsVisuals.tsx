@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import { ProductImage } from '../ProductImage';
 import { Icon as BaseIcon, type IconName as BaseIconName } from "./BaseIcon";
 import type { Order } from "../../services/operationsStore";
 export type IconName =
@@ -243,7 +244,7 @@ export function ProductSummary({ order }: { order: Order }) {
   if (!first) return null;
   return (
     <div className="ops-product-summary">
-      <img src={first.product.image} alt="" loading="lazy" />
+      <ProductImage src={first.product.image} loading="lazy" />
       <div>
         <strong>
           {first.count} {first.product.name}

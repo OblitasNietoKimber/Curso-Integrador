@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ProductImage } from '../ProductImage';
 import { Icon, type IconName } from "../caja/OperationsVisuals";
 import { Empty } from "../caja/OperationsUI";
 import { minutes, type Order, type Status } from "../../services/operationsStore";
@@ -181,11 +182,7 @@ export function KitchenBoard({
                   data-urgent={!ready && seconds > target * 60}
                 >
                   <div className="ops-kitchen-ticket-main">
-                    {order.items[0]?.product.image ? <img
-                      src={order.items[0].product.image}
-                      alt=""
-                      onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = '/images/operations/plato-placeholder.svg'; }}
-                    /> : <span className="kitchen-product-placeholder" aria-hidden="true"><Icon name="chef"/></span>}
+                    <ProductImage src={order.items[0]?.product.image} />
                     <div>
                       <header>
                         <button
