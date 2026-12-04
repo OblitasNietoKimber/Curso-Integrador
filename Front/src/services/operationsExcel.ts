@@ -119,11 +119,12 @@ function decorate(
     },
   };
   sheet.headerFooter.oddFooter = "&LLoko Brasa&RPágina &P de &N";
+  const emuPerPixel = 9525;
   sheet.addImage(imageId, {
-    tl: { col: 0.35, row: 1.05 },
-    ext: { width: 45, height: 57 },
+    tl: { nativeCol: 0, nativeColOff: 4 * emuPerPixel, nativeRow: 1, nativeRowOff: 3 * emuPerPixel },
+    br: { nativeCol: 0, nativeColOff: 49 * emuPerPixel, nativeRow: 2, nativeRowOff: 22 * emuPerPixel },
     editAs: "oneCell",
-  });
+  } as ExcelJS.ImageRange & { editAs: string });
   sheet.mergeCells(2, 3, 3, columns);
   sheet.getCell(2, 3).value = title.toUpperCase();
   sheet.getCell(2, 3).font = {
