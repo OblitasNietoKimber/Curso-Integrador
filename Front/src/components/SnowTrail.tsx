@@ -1,10 +1,9 @@
 import { useEffect, useRef } from 'react';
-import '../styles/embers.css';
 
-type Ember = { x: number; y: number; size: number; angle: number; born: number; drift: number };
+type Snowflake = { x: number; y: number; size: number; angle: number; born: number; drift: number };
 
-/** Brasas decorativas: sólo se dibujan mientras hay partículas vivas. */
-export function EmberTrail() {
+/** Copos decorativos: sólo se dibujan mientras hay partículas vivas. */
+export function SnowTrail() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -13,7 +12,7 @@ export function EmberTrail() {
     if (!canvas || !host || !context) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const pointer = window.matchMedia('(any-pointer: fine)');
-    let particles: Ember[] = [];
+    let particles: Snowflake[] = [];
     let frame = 0;
     let width = 0;
     let height = 0;
@@ -33,24 +32,29 @@ export function EmberTrail() {
       for (const p of particles) {
         const life = (now - p.born) / 1100;
         context.save();
-        context.translate(p.x + p.drift * life, p.y - 42 * life);
-        context.rotate(p.angle + life * .7);
-        context.globalAlpha = .75 * (1 - life);
-        context.shadowColor = '#e21816';
-        context.shadowBlur = 10;
-        const glow = context.createLinearGradient(-p.size, 0, p.size, 0);
-        glow.addColorStop(0, '#850c13');
-        glow.addColorStop(.5, '#ef3622');
-        glow.addColorStop(1, '#b30d17');
-        context.fillStyle = glow;
+        context.translate(p.x + p.drift * life, p.y + 33 * life);
+        context.rotate(p.angle + life * .9);
+        context.globalAlpha = .92 * (1 - life);
+        context.lineWidth = 1.15;
+        context.lineCap = 'round';
+        context.shadowColor = '#0a75b1';
+        context.shadowBlur = 5;
+        context.strokeStyle = '#e4faff';
         context.beginPath();
-        context.moveTo(-p.size, 0);
-        context.lineTo(-p.size * .3, -p.size * .4);
-        context.lineTo(p.size * .65, -p.size * .18);
-        context.lineTo(p.size, 0);
-        context.lineTo(0, p.size * .35);
-        context.closePath();
-        context.fill();
+        for (let i = 0; i < 6; i++) {
+          const angle = i * Math.PI / 3;
+          const x = Math.cos(angle) * p.size;
+          const y = Math.sin(angle) * p.size;
+          context.moveTo(0, 0);
+          context.lineTo(x, y);
+          for (const side of [-1, 1]) {
+            const branch = angle + side * .72;
+            context.moveTo(x * .58, y * .58);
+            context.lineTo(x * .58 - Math.cos(branch) * p.size * .31,
+              y * .58 - Math.sin(branch) * p.size * .31);
+          }
+        }
+        context.stroke();
         context.restore();
       }
       frame = particles.length ? requestAnimationFrame(draw) : 0;
@@ -61,13 +65,13 @@ export function EmberTrail() {
       if (now - lastSpawn < 35) return;
       lastSpawn = now;
       const bounds = host.getBoundingClientRect();
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 2; i++) {
         particles.push({ x: event.clientX - bounds.left + (Math.random() - .5) * 24,
           y: event.clientY - bounds.top + (Math.random() - .5) * 18,
-          size: 2 + Math.random() * 4, angle: Math.random() * Math.PI,
+          size: 4 + Math.random() * 5, angle: Math.random() * Math.PI,
           born: now, drift: (Math.random() - .5) * 30 });
       }
-      particles = particles.slice(-90);
+      particles = particles.slice(-40);
       if (!frame) frame = requestAnimationFrame(draw);
     };
     const clear = () => {
@@ -89,5 +93,5 @@ export function EmberTrail() {
       pointer.removeEventListener('change', clear);
     };
   }, []);
-  return <canvas ref={canvasRef} className="ember-trail" aria-hidden="true" />;
+  return <canvas ref={canvasRef} className="snow-trail" aria-hidden="true" />;
 }

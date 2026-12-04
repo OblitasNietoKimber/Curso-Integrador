@@ -61,7 +61,7 @@ export function BarraNavegacion({
         }}
       >
         <img
-          src="/images/logo.webp"
+          src={seccionActiva === 'Promociones' ? '/images/promotions/logo-navideno.webp' : '/images/logo.webp'}
           alt="Loko Brasa"
           width="255"
           height="322"

@@ -11,11 +11,11 @@ interface PropiedadesTarjetaPromocion {
 export function TarjetaPromocion({ promocion, alAgregar }: PropiedadesTarjetaPromocion) {
   const [count, setCount] = useState(1);
 
-  const precioOriginal = promocion.precioOriginal ?? Math.round(promocion.precio * 1.35 * 10) / 10;
+  const precioOriginal = promocion.precioOriginal ?? promocion.precio;
   const ahorro = Math.max(0, precioOriginal - promocion.precio);
-  const badgeTone = promocion.tonoInsignia === 'red' ? 'red' : 'orange';
-  const badgeIcon = (promocion.iconoInsignia as IconName) || 'pumpkin';
-  const badge = promocion.insignia || 'EDICIÓN HALLOWEEN';
+  const badgeTone = promocion.tonoInsignia === 'winter' ? 'winter' : promocion.tonoInsignia === 'red' ? 'red' : 'orange';
+  const badgeIcon = (promocion.iconoInsignia as IconName) || 'tag';
+  const badge = promocion.insignia || 'PROMOCIÓN';
   const esBebida = promocion.filtros?.includes('bebidas');
 
   return (
