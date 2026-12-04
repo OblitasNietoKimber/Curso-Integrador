@@ -108,17 +108,17 @@ export function BarraNavegacion({
             >
               <Icon name="search" />
             </a>
-            <button
-              type="button"
-              className="carta-cart-toggle"
-              aria-label={`Ver pedido, ${cantidadTotal} productos`}
-              onClick={() => navigate('/carrito')}
-            >
-              <Icon name="cart" />
-              {cantidadTotal > 0 && <span>{cantidadTotal}</span>}
-            </button>
           </>
         )}
+        <button
+          type="button"
+          className="carta-cart-toggle"
+          aria-label={`Ver pedido, ${cantidadTotal} productos`}
+          onClick={() => navigate('/carrito')}
+        >
+          <Icon name="cart" />
+          {cantidadTotal > 0 && <span>{cantidadTotal}</span>}
+        </button>
 
         <a
           className="login-link"

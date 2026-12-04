@@ -10,12 +10,7 @@ import { ServicioProductos } from '../services/ServicioProductos';
 import { usarCarrito } from '../hooks/usarCarrito';
 import type { Categoria, Producto, TipoOrdenamiento } from '../tipos';
 
-interface PropiedadesPaginaCatalogo {
-  alNavegar: (ruta: string) => void;
-  consultaInicial?: string;
-}
-
-export function PaginaCatalogo({ alNavegar: _alNavegar, consultaInicial = '' }: PropiedadesPaginaCatalogo) {
+export function PaginaCatalogo() {
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [productos, setProductos] = useState<Producto[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -23,7 +18,7 @@ export function PaginaCatalogo({ alNavegar: _alNavegar, consultaInicial = '' }: 
   // Filtros
   const parametrosUrl = new URLSearchParams(window.location.search);
   const [categoria, setCategoria] = useState<string>(parametrosUrl.get('categoria') || 'todos');
-  const [busqueda, setBusqueda] = useState<string>(parametrosUrl.get('buscar') || consultaInicial);
+  const [busqueda, setBusqueda] = useState<string>(parametrosUrl.get('buscar') || '');
   const [tamano, setTamano] = useState<string>('todos');
   const [sort, setSort] = useState<SortOptionId>('popular');
   const [limiteVisible, setLimiteVisible] = useState(12);
@@ -66,24 +61,22 @@ export function PaginaCatalogo({ alNavegar: _alNavegar, consultaInicial = '' }: 
   useEffect(() => {
     let activo = true;
 
-    ServicioProductos.obtenerTodos({
-      categoria,
-      tamano,
-      buscar: busqueda,
-      orden: ordenBackend,
-    })
-      .then(datos => {
-        if (activo) {
-          setProductos(datos);
-          setCargando(false);
-        }
-      })
-      .catch(() => {
-        if (activo) setCargando(false);
-      });
+    const espera = window.setTimeout(() => {
+      ServicioProductos.obtenerTodos({ categoria, tamano, buscar: busqueda, orden: ordenBackend })
+        .then(datos => {
+          if (activo) setProductos(datos);
+        })
+        .catch(() => {
+          if (activo) setProductos([]);
+        })
+        .finally(() => {
+          if (activo) setCargando(false);
+        });
+    }, busqueda.trim() ? 250 : 0);
 
     return () => {
       activo = false;
+      window.clearTimeout(espera);
     };
   }, [categoria, tamano, busqueda, ordenBackend]);
 
@@ -93,7 +86,7 @@ export function PaginaCatalogo({ alNavegar: _alNavegar, consultaInicial = '' }: 
     if (categoria !== 'todos') params.set('categoria', categoria);
     if (busqueda.trim()) params.set('buscar', busqueda.trim());
     const nuevoQuery = params.toString();
-    const nuevaUrl = `/carta${nuevoQuery ? `?${nuevoQuery}` : ''}`;
+    const nuevaUrl = `/carta${nuevoQuery ? `?${nuevoQuery}` : ''}${location.hash}`;
     window.history.replaceState(null, '', nuevaUrl);
   }, [categoria, busqueda]);
 
@@ -109,9 +102,13 @@ export function PaginaCatalogo({ alNavegar: _alNavegar, consultaInicial = '' }: 
     return resultado;
   }, [productos, favoritosSolo, favoritos, sort]);
 
-  const visibles = useMemo(() => {
-    return productosFiltrados.slice(0, limiteVisible);
-  }, [productosFiltrados, limiteVisible]);
+  const visibles = busqueda.trim() ? productosFiltrados : productosFiltrados.slice(0, limiteVisible);
+
+  useEffect(() => {
+    if (location.hash === '#carta-search' || new URLSearchParams(location.search).has('buscar')) {
+      document.getElementById('carta-search-input')?.focus();
+    }
+  }, []);
 
   function reiniciar() {
     setCategoria('todos');
@@ -160,15 +157,20 @@ export function PaginaCatalogo({ alNavegar: _alNavegar, consultaInicial = '' }: 
         </section>
 
         <div className="carta-container">
-          <label className="carta-mobile-search" id="carta-search">
+          <label className="carta-inline-search" id="carta-search">
             <Icon name="search" />
             <input
+              id="carta-search-input"
               type="search"
               aria-label="Buscar en la carta"
               placeholder="¿Qué se te antoja hoy?"
               value={busqueda}
               onChange={event => {
+                setCargando(true);
                 setBusqueda(event.target.value);
+                setCategoria('todos');
+                setTamano('todos');
+                setFavoritosSolo(false);
                 setLimiteVisible(12);
               }}
             />
@@ -257,7 +259,7 @@ export function PaginaCatalogo({ alNavegar: _alNavegar, consultaInicial = '' }: 
               </button>
             </div>
 
-            {visibles.length > 0 ? (
+            {!cargando && visibles.length > 0 ? (
               <>
                 <div className="carta-product-grid">
                   {visibles.map(producto => (
