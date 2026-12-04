@@ -1,0 +1,96 @@
+name: Verificar cambios de Loko Brasa
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  backend:
+    name: Backend · pruebas y compilación
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: Backend/pom.xml
+
+      - name: Ejecutar pruebas y generar el JAR
+        working-directory: Backend
+        run: bash mvnw -B -ntp clean verify |& tee evidencia-maven.log
+
+      - name: Guardar evidencia del backend
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: evidencia-backend
+          path: |
+            Backend/evidencia-maven.log
+            Backend/target/surefire-reports/*.txt
+          retention-days: 30
+
+      - name: Guardar JAR
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: lokobraza-backend-${{ github.sha }}
+          path: Backend/target/app.jar
+          if-no-files-found: error
+          retention-days: 30
+
+  frontend:
+    name: Frontend · pruebas y compilación
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: Front/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: Front
+        run: npm ci |& tee evidencia-npm.log
+
+      - name: Ejecutar pruebas
+        working-directory: Front
+        run: npm test |& tee evidencia-pruebas.log
+
+      - name: Compilar frontend
+        working-directory: Front
+        run: npm run build |& tee evidencia-compilacion.log
+
+      - name: Guardar evidencia del frontend
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: evidencia-frontend
+          path: Front/evidencia-*.log
+          retention-days: 30
+
+      - name: Guardar frontend compilado
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: lokobraza-frontend-${{ github.sha }}
+          path: Front/dist/
+          if-no-files-found: error
+          retention-days: 30
