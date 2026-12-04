@@ -54,7 +54,7 @@ export function BarraNavegacion({
       <a
         className="brand"
         href="/"
-        aria-label="Leñas y Sabores, inicio"
+        aria-label="Loko Brasa, inicio"
         onClick={e => {
           e.preventDefault();
           navigate('/');
@@ -62,9 +62,9 @@ export function BarraNavegacion({
       >
         <img
           src="/images/logo.webp"
-          alt="Leñas y Sabores — Pollos & Parrillas"
-          width="2048"
-          height="682"
+          alt="Loko Brasa"
+          width="255"
+          height="322"
         />
       </a>
 

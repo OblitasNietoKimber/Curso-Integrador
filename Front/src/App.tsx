@@ -64,7 +64,7 @@ export default function App() {
   }, []);
 
   function navigate(path: string) { history.pushState(null, '', path); setRoute(path.split('?')[0]); window.scrollTo(0, 0); }
-  useEffect(() => { document.title = `${route.startsWith('/cocina') ? 'Cocina' : route.startsWith('/admin') ? 'Panel de administración' : route.startsWith('/caja') ? 'Caja' : route.startsWith('/mi-cuenta') ? 'Mi cuenta' : route === '/registrarse' ? 'Crear cuenta' : route === '/recuperar-contrasena' ? 'Recuperar contraseña' : route === '/' ? 'Inicio' : route === '/carta' ? 'Carta' : route === '/promociones' ? 'Promociones' : route === '/carrito' ? 'Carrito' : 'Iniciar sesión'} | Leñas y Sabores`; }, [route]);
+  useEffect(() => { document.title = `${route.startsWith('/cocina') ? 'Cocina' : route.startsWith('/admin') ? 'Panel de administración' : route.startsWith('/caja') ? 'Caja' : route.startsWith('/mi-cuenta') ? 'Mi cuenta' : route === '/registrarse' ? 'Crear cuenta' : route === '/recuperar-contrasena' ? 'Recuperar contraseña' : route === '/' ? 'Inicio' : route === '/carta' ? 'Carta' : route === '/promociones' ? 'Promociones' : route === '/carrito' ? 'Carrito' : 'Iniciar sesión'} | Loko Brasa`; }, [route]);
   if(route === '/admin' || route.startsWith('/admin/')) return session.loading ? <main className="base-page" role="status">Cargando panel…</main> : session.user ? <AdminPage key={route} route={route} onNavigate={navigate}/> : <main className="base-page"><p>Inicia sesión con una cuenta de administrador.</p><a href="/iniciar-sesion?destino=admin">Iniciar sesión</a></main>;
   if(route === '/caja' || route.startsWith('/caja/')) return <Caja onNavigate={navigate}/>;
   if(route === '/cocina' || route.startsWith('/cocina/')) return <Cocina onNavigate={navigate} route={route}/>;

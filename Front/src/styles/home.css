@@ -88,7 +88,7 @@
 .home-footer { --home-red: #ed0000; background: #20201e; color: #ddd; font-size: 13px; }
 .footer-main { display: grid; grid-template-columns: 17% 31% 20% 13% 1fr; align-items: center; gap: 22px; padding-block: 18px; }
 .footer-main > * + * { border-left: 1px solid #555; padding-left: 22px; }
-.footer-logo img { width: 100%; height: auto; display: block; filter: url('#footer-logo-color'); }
+.footer-logo img { width: 100%; height: clamp(50px, 8vw, 92px); object-fit: contain; display: block; }
 .footer-main h3 { margin: 0 0 6px; font-size: 13px; font-weight: 500; }
 .footer-main button { background: transparent; border: 0; color: inherit; padding: 6px 5px; min-height: 32px; }
 .footer-main nav > div { display: flex; flex-wrap: wrap; gap: 4px 10px; }

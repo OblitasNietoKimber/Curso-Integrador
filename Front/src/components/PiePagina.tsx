@@ -13,22 +13,12 @@ export function PiePagina({ alNavegar }: PropiedadesPiePagina) {
   return (
     <footer className="home-footer" id="contacto">
       <div className="home-container">
-        <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
-          <defs>
-            <filter id="footer-logo-color" colorInterpolationFilters="sRGB">
-              <feColorMatrix
-                type="matrix"
-                values="0 0 0 0 1 -1 0 0 0 1 -1 0 0 0 1 0 0 0 1 0"
-              />
-            </filter>
-          </defs>
-        </svg>
 
         <div className="footer-main">
           <a
             className="footer-logo"
             href="/"
-            aria-label="Leñas y Sabores, inicio"
+            aria-label="Loko Brasa, inicio"
             onClick={e => {
               e.preventDefault();
               alNavegar('/');
@@ -36,9 +26,9 @@ export function PiePagina({ alNavegar }: PropiedadesPiePagina) {
           >
             <img
               src="/images/logo.webp"
-              alt="Leñas y Sabores — Pollos & Parrillas"
-              width="2048"
-              height="682"
+              alt="Loko Brasa"
+              width="255"
+              height="322"
               loading="lazy"
             />
           </a>
@@ -101,7 +91,7 @@ export function PiePagina({ alNavegar }: PropiedadesPiePagina) {
 
         <div className="footer-bottom">
           <span>
-            © {ANIO_ACTUAL} Leñas y Sabores. Todos los derechos reservados.
+            © {ANIO_ACTUAL} Loko Brasa. Todos los derechos reservados.
           </span>
           <span>
             Sabor peruano, en cada brasa.{' '}
