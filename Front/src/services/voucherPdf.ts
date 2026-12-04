@@ -49,7 +49,10 @@ export async function createVoucherPdf(
   if (!order)
     throw new Error("No se encontró el detalle del pedido del comprobante.");
   const invoice = voucher.type === "Factura";
-  const settings = state.settings;
+  const settings = {
+    ...state.settings,
+    name: state.settings.name === "Leñas y Sabores" ? "Loko Brasa" : state.settings.name,
+  };
   const payments = state.payments.filter(
     (payment) => payment.orderId === order.id && !payment.refunded,
   );
@@ -166,10 +169,9 @@ export async function createVoucherPdf(
       (height, value) => height + measureLine(value),
       0,
     );
-    const height = Math.max(
-      190,
-      139 + 62 / logo.ratio + itemHeight + metaHeight,
-    );
+    const logoHeight = 26;
+    const logoWidth = logoHeight * logo.ratio;
+    const height = Math.max(190, 139 + logoHeight + itemHeight + metaHeight);
     if (height > 4500)
       throw new Error(
         "El comprobante supera la longitud máxima del ticket PDF.",
@@ -178,8 +180,8 @@ export async function createVoucherPdf(
     doc.addPage([80, height], "portrait");
     const width = 70;
     let y = 6;
-    doc.addImage(logo.data, "PNG", 9, y, 62, 62 / logo.ratio);
-    y += 62 / logo.ratio + 7;
+    doc.addImage(logo.data, "PNG", (80 - logoWidth) / 2, y, logoWidth, logoHeight);
+    y += logoHeight + 7;
     font(8, true);
     doc.text(title, 40, y, { align: "center" });
     y += 5;
@@ -260,7 +262,7 @@ export async function createVoucherPdf(
     doc.text(voucher.id, 40, y, { align: "center" });
   } else {
     const margin = 12;
-    doc.addImage(logo.data, "PNG", margin, 12, 78, 78 / logo.ratio);
+    doc.addImage(logo.data, "PNG", margin, 12, 25 * logo.ratio, 25);
     text(settings.name.toUpperCase(), margin, 42, 98, 11, true);
     let companyY = 49;
     for (const value of [

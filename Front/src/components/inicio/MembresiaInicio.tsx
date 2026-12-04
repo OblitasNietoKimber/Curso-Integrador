@@ -34,7 +34,7 @@ export function MembresiaInicio({ alNavegar }: { alNavegar: (ruta: string) => vo
               tabIndex={0}
               aria-label={`Credencial ${rank.name}`}
             >
-              <img src="/images/logo.webp" alt="Leñas y Sabores" width="2048" height="682" loading="lazy" />
+              <img src="/images/logo.webp" alt="Loko Brasa" width="255" height="322" loading="lazy" />
               <span className="pass-circle" aria-hidden="true">
                 <Icon name="flame" />
               </span>

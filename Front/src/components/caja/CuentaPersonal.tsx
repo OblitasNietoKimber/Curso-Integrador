@@ -24,7 +24,7 @@ export function CuentaPersonal({ user, onNavigate, mobile = false }: {
       aria-label="Abrir mi cuenta" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
       {mobile ? <Icon name="user"/> : <>
         <span className="ops-side-avatar" aria-hidden="true">{role.charAt(0)}</span>
-        <span className="ops-side-account-info"><strong>{role}</strong><small>Leñas y Sabores</small></span>
+        <span className="ops-side-account-info"><strong>{role}</strong><small>Loko Brasa</small></span>
         <Icon name="chevron" className="ops-side-account-chevron"/>
       </>}
     </button>
@@ -35,7 +35,7 @@ export function CuentaPersonal({ user, onNavigate, mobile = false }: {
           <div className="ops-profile-user">
             <strong className="ops-profile-name">{user.name}</strong>
             <span className="ops-profile-role-badge">{role}</span>
-            <span className="ops-profile-brand">Leñas y Sabores</span>
+            <span className="ops-profile-brand">Loko Brasa</span>
           </div>
         </div>
         <div className="ops-profile-actions-list">

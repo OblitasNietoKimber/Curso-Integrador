@@ -76,7 +76,7 @@ function CocinaWorkspace({ onNavigate, section }: { onNavigate: (path: string) =
     } finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
   const title = sections.find(([path]) => path === section)?.[1];
-  useEffect(() => { document.title = `${title || 'Cocina'} | Leñas y Sabores`; }, [title]);
+  useEffect(() => { document.title = `${title || 'Cocina'} | Loko Brasa`; }, [title]);
   const complete = orders.filter(o => o.ready && o.accepted);
   const average = complete.length ? Math.round(complete.reduce((sum, o) => sum + kitchenDuration(o), 0) / complete.length) : 0;
   const selected = orders.find(o => o.id === detail);
@@ -85,7 +85,7 @@ function CocinaWorkspace({ onNavigate, section }: { onNavigate: (path: string) =
   function navigate(path: string) { setMenu(false); onNavigate(path); }
   return <div className="ops-root ops-workspace ops-reference cocina-workspace" data-page={'cocina/' + section} aria-busy={busy || loading}>
     <aside className={'ops-sidebar' + (menu ? ' cocina-menu-open' : '')} aria-label="Menú de Cocina">
-      <a className="ops-brand" href="/" onClick={e => { e.preventDefault(); navigate('/'); }}><img src="/images/logo.webp" alt="Leñas y Sabores" /></a>
+      <a className="ops-brand" href="/" onClick={e => { e.preventDefault(); navigate('/'); }}><img src="/images/logo.webp" alt="Loko Brasa" /></a>
       <div className="ops-area-label">Cocina</div>
       <nav className="ops-side-navigation" aria-label="Navegación Cocina">{sections.map(([path, label, icon]) => <button key={path} className={section === path ? 'active' : ''} aria-current={section === path ? 'page' : undefined} onClick={() => navigate('/cocina' + (path ? '/' + path : ''))}><Icon name={icon}/>{label}</button>)}</nav>
       {user && <CuentaCocina user={user} onNavigate={navigate}/>}

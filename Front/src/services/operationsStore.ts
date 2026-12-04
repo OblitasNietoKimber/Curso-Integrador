@@ -184,7 +184,7 @@ export const paymentMethods = [
 ];
 const listeners = new Set<() => void>();
 const settings: Settings = {
-  name: "Leñas y Sabores",
+  name: "Loko Brasa",
   address: "",
   phone: "",
   email: "",

@@ -44,6 +44,7 @@ export type IconName =
   | "sort"
   | "chevron"
   | "users"
+  | "snowflake"
   | "pumpkin"
   | "trash"
   | "receipt"
@@ -71,6 +72,7 @@ const paths: Record<IconName, string[]> = {
   ],
   shield: ["M12 2 3 6v6c0 6 9 10 9 10s9-4 9-10V6Z", "m8 12 3 3 5-6"],
   users: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2', 'M9 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z', 'M22 21v-2a4 4 0 0 0-3-3.87', 'M16 3.13a4 4 0 0 1 0 7.75'],
+  snowflake: ["M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7", "m9 4 3 3 3-3m-6 16 3-3 3 3"],
   pumpkin: [
     "M12 5c-8-6-15 17-2 17h4c13 0 6-23-2-17Z",
     "M12 5V1l3 1",

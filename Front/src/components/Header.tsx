@@ -46,12 +46,12 @@ export function Header({
 
   return (
     <header className="site-header carta-header">
-      <a className="brand" href="/" aria-label="Leñas y Sabores, inicio">
+      <a className="brand" href="/" aria-label="Loko Brasa, inicio">
         <img
           src="/images/logo.webp"
-          alt="Leñas y Sabores — Pollos & Parrillas"
-          width="2048"
-          height="682"
+          alt="Loko Brasa"
+          width="255"
+          height="322"
         />
       </a>
       <nav className="desktop-nav" aria-label="Navegación principal">

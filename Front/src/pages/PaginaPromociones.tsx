@@ -1,33 +1,22 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Icon, type IconName } from '../components/Icon';
-import { EmberTrail } from '../components/EmberTrail';
+import { SnowTrail } from '../components/SnowTrail';
 import { TarjetaPromocion } from '../components/promociones/TarjetaPromocion';
 import { CategoriasCarta } from '../components/catalogo/CategoriasCarta';
-import { OrdenamientoCarta } from '../components/catalogo/OrdenamientoCarta';
 import { ServicioPromociones } from '../services/ServicioPromociones';
 import { usarCarrito } from '../hooks/usarCarrito';
 import type { Promocion } from '../tipos';
 
 const promotionCategories: { id: string; label: string; icon: IconName }[] = [
   { id: 'todas', label: 'Todas', icon: 'grid' },
-  { id: 'combos', label: 'Combos', icon: 'chicken' },
-  { id: 'familiares', label: 'Familiares', icon: 'users' },
   { id: 'individuales', label: 'Individuales', icon: 'user' },
-  { id: 'bebidas', label: 'Bebidas', icon: 'drink' },
-  { id: 'acompanamientos', label: 'Acompañamientos', icon: 'fries' },
-];
-
-const promotionLabels = [
-  { id: 'halloween', name: 'EDICIÓN HALLOWEEN', icon: 'pumpkin' as const, tone: 'orange' as const },
-  { id: 'popular', name: 'LA MÁS PEDIDA', icon: 'flame' as const, tone: 'red' as const },
-  { id: 'seasonal', name: 'SOLO POR TEMPORADA', icon: 'clock' as const, tone: 'orange' as const },
+  { id: 'familiares', label: 'Familiares', icon: 'users' },
 ];
 
 export function PaginaPromociones() {
   const [promociones, setPromociones] = useState<Promocion[]>([]);
   const [categoria, setCategoria] = useState('todas');
   const [busqueda, setBusqueda] = useState('');
-  const [labelOrder, setLabelOrder] = useState('halloween');
   const [limit, setLimit] = useState(6);
   const [cargando, setCargando] = useState(true);
 
@@ -36,73 +25,47 @@ export function PaginaPromociones() {
   useEffect(() => {
     let activo = true;
 
-    ServicioPromociones.obtenerTodas({
-      categoria,
-      buscar: busqueda,
-    })
-      .then(datos => {
-        if (activo) {
-          setPromociones(datos);
-          setCargando(false);
-        }
-      })
-      .catch(() => {
-        if (activo) setCargando(false);
-      });
+    const espera = window.setTimeout(() => {
+      ServicioPromociones.obtenerTodas({ categoria, buscar: busqueda })
+        .then(datos => {
+          if (activo) setPromociones(datos);
+        })
+        .catch(() => {
+          if (activo) setPromociones([]);
+        })
+        .finally(() => {
+          if (activo) setCargando(false);
+        });
+    }, busqueda.trim() ? 250 : 0);
 
     return () => {
       activo = false;
+      window.clearTimeout(espera);
     };
   }, [categoria, busqueda]);
 
-  const filtradas = useMemo(() => {
-    const targetBadge = promotionLabels.find(l => l.id === labelOrder)?.name;
-    return [...promociones].sort((a, b) => {
-      const aMatch = a.insignia === targetBadge ? 1 : 0;
-      const bMatch = b.insignia === targetBadge ? 1 : 0;
-      return bMatch - aMatch;
-    });
-  }, [promociones, labelOrder]);
-
   return (
     <main className="promotions-page" id="contenido">
-      <EmberTrail />
+      <SnowTrail />
       <section className="promotions-hero" aria-labelledby="promotions-title">
-        <picture className="promotions-hero-background">
-          <source media="(max-width: 650px)" srcSet="/images/promotions/hero-mobile-v2.webp" />
+        <div className="promotions-hero-background">
           <img
-            src="/images/promotions/hero-desktop-v3.webp"
-            alt="Pollo a la brasa y papas en una edición de Halloween"
-            width="1920"
-            height="360"
+            src="/images/promotions/navidad-hero.webp"
+            alt=""
+            width="923"
+            height="299"
             fetchPriority="high"
           />
-        </picture>
-        <div className="promotions-hero-copy">
-          <h1 id="promotions-title">
-            <span className="sr-only">Promociones que dan susto</span>
-            <img src="/images/promotions/title.webp" alt="" width="1200" height="420" />
-          </h1>
-          <p>Sabores de temporada, por tiempo limitado</p>
         </div>
-        <p className="promotions-hero-note">
-          El buen
-          <br />
-          pollo{' '}
-          <span>
-            también
-            <br />
-            da miedo…
-          </span>
-          <br />
-          de lo rico
-          <br />
-          que es
-        </p>
+        <div className="promotions-hero-copy">
+          <span className="promotions-hero-ornament" aria-hidden="true">✦</span>
+          <h1 id="promotions-title">Promociones <span>navideñas</span></h1>
+          <p>Combos para celebrar en familia</p>
+        </div>
       </section>
 
       <div className="promotions-container">
-        <label className="carta-mobile-search" id="carta-search">
+        <label className="carta-inline-search" id="carta-search">
           <Icon name="search" />
           <input
             type="search"
@@ -110,6 +73,7 @@ export function PaginaPromociones() {
             placeholder="Buscar promociones…"
             value={busqueda}
             onChange={event => {
+              setCargando(true);
               setBusqueda(event.target.value);
               setLimit(6);
             }}
@@ -120,6 +84,7 @@ export function PaginaPromociones() {
           <CategoriasCarta
             categoriaSeleccionada={categoria}
             alSeleccionar={val => {
+              if (val !== categoria) setCargando(true);
               setCategoria(val);
               setLimit(6);
             }}
@@ -129,44 +94,20 @@ export function PaginaPromociones() {
               id: item.id,
               name: item.label,
               icon: item.icon,
-              image: `/images/carta/categories/${
-                item.id === 'bebidas'
-                  ? 'bebidas'
-                  : item.id === 'acompanamientos'
-                  ? 'acompanamientos'
-                  : item.id === 'combos' || item.id === 'familiares'
-                  ? 'combos'
-                  : 'pollo'
-              }.webp`,
-            }))}
-          />
-          <OrdenamientoCarta
-            value={labelOrder}
-            onChange={value => setLabelOrder(value)}
-            label="Ordenar promociones por etiqueta"
-            options={promotionLabels.map(label => ({
-              id: label.id as any,
-              name:
-                label.name === 'EDICIÓN HALLOWEEN'
-                  ? 'Edición Halloween'
-                  : label.name === 'LA MÁS PEDIDA'
-                  ? 'La más pedida'
-                  : 'Solo por temporada',
-              icon: label.icon,
-              description: 'Mostrar primero esta etiqueta',
+              image: `/images/carta/categories/${item.id === 'familiares' ? 'combos' : 'pollo'}.webp`,
             }))}
           />
         </div>
 
         <section aria-label="Ofertas de temporada">
           <p className="sr-only" role="status">
-            {filtradas.length} promociones disponibles
+            {cargando ? 'Cargando promociones…' : `${promociones.length} promociones disponibles`}
           </p>
 
-          {filtradas.length > 0 ? (
+          {!cargando && promociones.length > 0 ? (
             <>
               <div className="promo-offer-grid">
-                {filtradas.slice(0, limit).map(promotion => (
+                {promociones.slice(0, limit).map(promotion => (
                   <TarjetaPromocion
                     key={promotion.id}
                     promocion={promotion}
@@ -174,7 +115,7 @@ export function PaginaPromociones() {
                   />
                 ))}
               </div>
-              {limit < filtradas.length && (
+              {limit < promociones.length && (
                 <button
                   type="button"
                   className="carta-load-more"

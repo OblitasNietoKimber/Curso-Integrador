@@ -139,12 +139,9 @@ Por defecto, el backend busca conectarse a `localhost:5432/lenas_sabores` con us
 
 ### Carga automática e idempotente de datos iniciales
 
-La aplicación incorpora la clase `CargadorDatosIniciales` (`CommandLineRunner`), la cual lee `datos/catalog.json` e inserta automáticamente:
-- **8 categorías**
-- **96 productos oficiales**
-- **9 promociones de temporada**
+Al arrancar, `CargadorDatosIniciales` lee `datos/catalog.json` y aplica la carta de **10 categorías y 101 productos** a bases nuevas y existentes. Conserva el stock de los productos existentes y desactiva los productos anteriores retirados de la carta. La actualización se registra una sola vez para que los cambios posteriores desde Administración se conserven al reiniciar.
 
-Si las tablas ya contienen registros, la carga se omite para evitar duplicados.
+La actualización de temporada carga **6 promociones navideñas** y desactiva la campaña anterior.
 
 ---
 

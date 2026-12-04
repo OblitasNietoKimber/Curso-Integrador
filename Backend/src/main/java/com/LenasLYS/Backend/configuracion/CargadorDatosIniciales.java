@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,244 +32,193 @@ public class CargadorDatosIniciales implements CommandLineRunner {
     private final ProductoRepositorio productoRepositorio;
     private final PromocionRepositorio promocionRepositorio;
     private final ObjectMapper objectMapper;
+    private final JdbcTemplate jdbcTemplate;
 
     @Override
-    @Transactional
-    public void run(String... args) {
-        try {
-            cargarCategoriasYProductos();
-            cargarPromociones();
-        } catch (Exception e) {
-            log.error("Error al cargar datos iniciales del catálogo: {}", e.getMessage(), e);
-        }
+    @Transactional(rollbackFor = Exception.class)
+    public void run(String... args) throws Exception {
+        actualizarCatalogo();
+        ajustarPlatosDeLaCarta();
+        cargarPromocionesNavidenas();
     }
 
-    private void cargarCategoriasYProductos() throws Exception {
-        if (categoriaRepositorio.count() > 0 && productoRepositorio.count() > 0) {
-            log.info("Las categorías y productos ya se encuentran cargados en la base de datos.");
+    private void actualizarCatalogo() throws Exception {
+        if (actualizacionAplicada(1)) {
             return;
         }
 
         ClassPathResource recurso = new ClassPathResource("datos/catalog.json");
-        if (!recurso.exists()) {
-            log.warn("No se encontró el archivo datos/catalog.json para la carga inicial.");
-            return;
-        }
-
         try (InputStream is = recurso.getInputStream()) {
-            JsonNode raiz = objectMapper.readTree(is);
+            JsonNode catalogo = objectMapper.readTree(is);
+            Map<String, Categoria> categorias = cargarCategorias(catalogo.required("categories"));
+            cargarProductos(catalogo.required("products"), categorias);
 
-            // 1. Cargar Categorías
-            JsonNode nodoCategorias = raiz.path("categories");
-            Map<String, Categoria> mapaCategorias = new HashMap<>();
-            int ordenCat = 1;
-            for (JsonNode nodoCat : nodoCategorias) {
-                String id = nodoCat.path("id").asText();
-                String nombre = nodoCat.path("nombre").isMissingNode() ? nodoCat.path("name").asText() : nodoCat.path("nombre").asText();
-                String icono = nodoCat.path("icon").asText();
+            List<String> retirados = new ArrayList<>();
+            catalogo.required("retiredProductIds").forEach(nodo -> retirados.add(nodo.asText()));
+            productoRepositorio.findAllById(retirados).forEach(producto -> producto.setActivo(false));
 
-                Categoria categoria = Categoria.builder()
-                        .id(id)
-                        .nombre(nombre)
-                        .icono(icono)
-                        .orden(ordenCat++)
-                        .activa(true)
-                        .build();
-
-                categoria = categoriaRepositorio.save(categoria);
-                mapaCategorias.put(id, categoria);
-            }
-            log.info("Se cargaron {} categorías iniciales.", mapaCategorias.size());
-
-            // 2. Cargar Productos
-            JsonNode nodoProductos = raiz.path("products");
-            List<Producto> listaProductos = new ArrayList<>();
-            for (JsonNode nodoProd : nodoProductos) {
-                String id = nodoProd.path("id").asText();
-                String catId = nodoProd.path("category").asText();
-                Categoria categoria = mapaCategorias.get(catId);
-                if (categoria == null) {
-                    categoria = categoriaRepositorio.findById(catId).orElse(null);
-                }
-                if (categoria == null) continue;
-
-                String nombre = nodoProd.path("name").asText();
-                String descripcion = nodoProd.path("description").asText();
-                BigDecimal precio = BigDecimal.valueOf(nodoProd.path("price").asDouble());
-                String tamano = nodoProd.path("size").asText("individual");
-                int popular = nodoProd.path("popular").asInt(0);
-                boolean esNuevo = nodoProd.path("isNew").asBoolean(false);
-                boolean esPromo = nodoProd.path("promo").asBoolean(false);
-                String imagen = nodoProd.path("image").asText();
-
-                Producto producto = Producto.builder()
-                        .id(id)
-                        .categoria(categoria)
-                        .nombre(nombre)
-                        .descripcion(descripcion)
-                        .precio(precio)
-                        .tamano(tamano)
-                        .popularidad(popular)
-                        .esNuevo(esNuevo)
-                        .esPromocion(esPromo)
-                        .imagen(imagen)
-                        .stock(100)
-                        .activo(true)
-                        .build();
-
-                listaProductos.add(producto);
-            }
-
-            productoRepositorio.saveAll(listaProductos);
-            log.info("Se cargaron {} productos iniciales.", listaProductos.size());
+            registrarActualizacion(1);
+            log.info("Catálogo actualizado con {} productos.", catalogo.required("products").size());
         }
     }
 
-    private void cargarPromociones() {
-        if (promocionRepositorio.count() > 0) {
-            log.info("Las promociones ya se encuentran cargadas en la base de datos.");
+    private void ajustarPlatosDeLaCarta() throws Exception {
+        if (actualizacionAplicada(2)) {
             return;
         }
 
+        List<String> porciones = List.of("pollo-02", "pollo-05");
+        List<String> platos = List.of(
+                "pollo-loko", "pollo-combo-extremo", "chaufas-tipakay", "chaufas-chijaukay", "criollo-bistec");
+        List<String> ids = new ArrayList<>(porciones);
+        ids.addAll(platos);
+        Map<String, Producto> existentes = new HashMap<>();
+        productoRepositorio.findAllById(ids).forEach(producto -> existentes.put(producto.getId(), producto));
+        ClassPathResource recurso = new ClassPathResource("datos/catalog.json");
+        try (InputStream is = recurso.getInputStream()) {
+            for (JsonNode nodo : objectMapper.readTree(is).required("products")) {
+                String id = nodo.required("id").asText();
+                Producto producto = existentes.get(id);
+                if (producto == null) {
+                    continue;
+                }
+                producto.setImagen(nodo.required("image").asText());
+                if (platos.contains(id)) {
+                    producto.setDescripcion(nodo.required("description").asText());
+                }
+            }
+        }
+
+        productoRepositorio.findById("parrillas-milanesa").ifPresent(producto -> producto.setActivo(false));
+        registrarActualizacion(2);
+    }
+
+    private boolean actualizacionAplicada(int version) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+                "SELECT aplicado FROM actualizaciones_catalogo WHERE version = ? FOR UPDATE",
+                Boolean.class, version));
+    }
+
+    private void registrarActualizacion(int version) {
+        jdbcTemplate.update("UPDATE actualizaciones_catalogo SET aplicado = TRUE WHERE version = ?", version);
+    }
+
+    private Map<String, Categoria> cargarCategorias(JsonNode datos) {
+        Map<String, Categoria> categorias = new HashMap<>();
+        int orden = 1;
+        for (JsonNode nodo : datos) {
+            String id = nodo.required("id").asText();
+            Categoria categoria = categoriaRepositorio.findById(id)
+                    .orElseGet(() -> Categoria.builder().id(id).build());
+            categoria.setNombre(nodo.required("name").asText());
+            categoria.setIcono(nodo.required("icon").asText());
+            categoria.setOrden(orden++);
+            categoria.setActiva(true);
+            categorias.put(id, categoriaRepositorio.save(categoria));
+        }
+        return categorias;
+    }
+
+    private void cargarProductos(JsonNode datos, Map<String, Categoria> categorias) {
+        List<String> ids = new ArrayList<>();
+        datos.forEach(nodo -> ids.add(nodo.required("id").asText()));
+        Map<String, Producto> existentes = new HashMap<>();
+        productoRepositorio.findAllById(ids).forEach(producto -> existentes.put(producto.getId(), producto));
+
+        List<Producto> productos = new ArrayList<>();
+        for (JsonNode nodo : datos) {
+            String id = nodo.required("id").asText();
+            String categoriaId = nodo.required("category").asText();
+            Categoria categoria = categorias.get(categoriaId);
+            if (categoria == null) {
+                throw new IllegalStateException("Categoría desconocida para el producto " + id + ": " + categoriaId);
+            }
+
+            Producto producto = existentes.get(id);
+            if (producto == null) {
+                producto = Producto.builder()
+                        .id(id)
+                        .esNuevo(nodo.path("isNew").asBoolean())
+                        .esPromocion(nodo.path("promo").asBoolean())
+                        .build();
+            }
+            producto.setCategoria(categoria);
+            producto.setNombre(nodo.required("name").asText());
+            producto.setDescripcion(nodo.required("description").asText());
+            producto.setPrecio(nodo.required("price").decimalValue());
+            producto.setTamano(nodo.required("size").asText());
+            producto.setPopularidad(nodo.required("popular").asInt());
+            producto.setImagen(nodo.required("image").asText());
+            producto.setActivo(true);
+            productos.add(producto);
+        }
+        productoRepositorio.saveAll(productos);
+    }
+
+    private void cargarPromocionesNavidenas() throws Exception {
+        if (actualizacionAplicada(3)) {
+            return;
+        }
+
+        List<String> promocionesAnteriores = List.of(
+                "promo-terror-familiar", "promo-parrilla-embrujada", "promo-terror-duo",
+                "promo-combos-08", "promo-combos-12", "promo-combos-04", "promo-pollo-02",
+                "promo-bebidas-02", "promo-acompanamientos-11");
+        promocionRepositorio.findAllById(promocionesAnteriores)
+                .forEach(promocion -> promocion.setActiva(false));
+
+        Map<String, BigDecimal> preciosCarta = new HashMap<>();
+        ClassPathResource recurso = new ClassPathResource("datos/catalog.json");
+        try (InputStream is = recurso.getInputStream()) {
+            objectMapper.readTree(is).required("products").forEach(producto -> preciosCarta.put(
+                    producto.required("id").asText(), producto.required("price").decimalValue()));
+        }
+
         List<Promocion> promociones = List.of(
-            Promocion.builder()
-                .id("promo-terror-familiar")
-                .nombre("Combo Familiar del Terror")
-                .descripcion("1 pollo a la brasa + papas grandes + ensalada familiar + 1 Coca-Cola de 1.5 L + salsas de la casa")
-                .precio(new BigDecimal("64.90"))
-                .precioOriginal(new BigDecimal("89.90"))
-                .insignia("EDICIÓN HALLOWEEN")
-                .iconoInsignia("pumpkin")
-                .tonoInsignia("orange")
-                .tamano("familiar")
-                .filtros("combos,familiares")
-                .imagen("/images/promotions/familiar.webp")
-                .popularidad(3)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-parrilla-embrujada")
-                .nombre("Combo Parrilla Embrujada")
-                .descripcion("1/2 pollo a la brasa + anticuchos + chorizo + papas grandes + ensalada + salsas de la casa")
-                .precio(new BigDecimal("49.90"))
-                .precioOriginal(new BigDecimal("69.90"))
-                .insignia("LA MÁS PEDIDA")
-                .iconoInsignia("flame")
-                .tonoInsignia("red")
-                .tamano("compartir")
-                .filtros("combos,familiares")
-                .imagen("/images/promotions/parrilla.webp")
-                .popularidad(2)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-terror-duo")
-                .nombre("Terror Dúo")
-                .descripcion("2 cuartos de pollo a la brasa + papas medianas + ensalada + 2 Coca-Cola personales + salsas de la casa")
-                .precio(new BigDecimal("34.90"))
-                .precioOriginal(new BigDecimal("52.90"))
-                .insignia("SOLO POR TEMPORADA")
-                .iconoInsignia("clock")
-                .tonoInsignia("orange")
-                .tamano("compartir")
-                .filtros("combos")
-                .imagen("/images/promotions/duo.webp")
-                .popularidad(1)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-combos-08")
-                .nombre("Doble Brasa de Medianoche")
-                .descripcion("2 pollos a la brasa + 2 porciones de papas familiares + 2 ensaladas familiares + 2 gaseosas de 1.5 L")
-                .precio(new BigDecimal("99.90"))
-                .precioOriginal(new BigDecimal("129.90"))
-                .insignia("SOLO POR TEMPORADA")
-                .iconoInsignia("clock")
-                .tonoInsignia("orange")
-                .tamano("familiar")
-                .filtros("combos,familiares")
-                .imagen("/images/carta/products/combos-08.webp")
-                .popularidad(8)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-combos-12")
-                .nombre("Banquete de la Noche")
-                .descripcion("1 pollo entero + 1 porción de anticuchos + 1 chorizo parrillero + papas grandes + ensalada")
-                .precio(new BigDecimal("74.90"))
-                .precioOriginal(new BigDecimal("94.90"))
-                .insignia("LA MÁS PEDIDA")
-                .iconoInsignia("flame")
-                .tonoInsignia("red")
-                .tamano("familiar")
-                .filtros("combos,familiares")
-                .imagen("/images/carta/products/combos-12.webp")
-                .popularidad(7)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-combos-04")
-                .nombre("Combo Brasa y Chaufa Encantado")
-                .descripcion("1/4 de pollo a la brasa + porción generosa de arroz chaufa + papas fritas y cremas")
-                .precio(new BigDecimal("22.90"))
-                .precioOriginal(new BigDecimal("29.90"))
-                .insignia("EDICIÓN HALLOWEEN")
-                .iconoInsignia("pumpkin")
-                .tonoInsignia("orange")
-                .tamano("individual")
-                .filtros("combos,individuales")
-                .imagen("/images/carta/products/combos-04.webp")
-                .popularidad(6)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-pollo-02")
-                .nombre("Cuarto de Brasa del Terror")
-                .descripcion("1/4 de pollo a la brasa con papas fritas, ensalada clásica y salsas peruanas")
-                .precio(new BigDecimal("14.90"))
-                .precioOriginal(new BigDecimal("18.90"))
-                .insignia("SOLO POR TEMPORADA")
-                .iconoInsignia("clock")
-                .tonoInsignia("orange")
-                .tamano("individual")
-                .filtros("individuales")
-                .imagen("/images/carta/products/pollo-02.webp")
-                .popularidad(5)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-bebidas-02")
-                .nombre("Inca Kola para Compartir 1.5 L")
-                .descripcion("Gaseosa Inca Kola 1.5 L helada, el sabor de la peruanidad")
-                .precio(new BigDecimal("8.90"))
-                .precioOriginal(new BigDecimal("12.90"))
-                .insignia("LA MÁS PEDIDA")
-                .iconoInsignia("flame")
-                .tonoInsignia("red")
-                .tamano("compartir")
-                .filtros("bebidas")
-                .imagen("/images/carta/products/bebidas-02.webp")
-                .popularidad(4)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-acompanamientos-11")
-                .nombre("Salchipapas del Terror")
-                .descripcion("Papas fritas crujientes con salchicha Frankfurt premium y variedad de cremas")
-                .precio(new BigDecimal("21.90"))
-                .precioOriginal(new BigDecimal("29.90"))
-                .insignia("EDICIÓN HALLOWEEN")
-                .iconoInsignia("pumpkin")
-                .tonoInsignia("orange")
-                .tamano("compartir")
-                .filtros("acompanamientos")
-                .imagen("/images/carta/products/acompanamientos-11.webp")
-                .popularidad(3)
-                .activa(true)
-                .build()
+                promocionNavidena(preciosCarta, "mostro", "Mostro Navideño",
+                        "Mostro de pollo a la brasa con chaufa, papas fritas, ensalada y Coca-Cola personal.",
+                        21, "individual", 6, "pollo-mostro", "bebidas-03"),
+                promocionNavidena(preciosCarta, "nochebuena", "Combo Nochebuena",
+                        "Oferta de pollo entero con papas fritas, ensalada, gaseosa de 1.5 L y trío de cremas.",
+                        64, "familiar", 5, "combos-02", "salsas-11"),
+                promocionNavidena(preciosCarta, "parrilla", "Parrilla en Familia",
+                        "Parrilla familiar con jarra de chicha morada y una porción extra de papas fritas.",
+                        95, "familiar", 4, "parrillas-11", "acompanamientos-03"),
+                promocionNavidena(preciosCarta, "broaster", "Broaster para Compartir",
+                        "Combo Broaster #2 con dos piezas, papas fritas, ensalada, gaseosa personal y papas extra.",
+                        27, "familiar", 3, "broaster-combo-2", "acompanamientos-03"),
+                promocionNavidena(preciosCarta, "chijaukay", "Chijaukay Festivo",
+                        "Chijaukay de pollo con arroz salteado al wok y chicha morada personal.",
+                        21, "individual", 2, "chaufas-chijaukay", "bebidas-05"),
+                promocionNavidena(preciosCarta, "salchipapa", "Salchipapa de Navidad",
+                        "Salchipapa especial con huevo frito, ensalada e Inca Kola personal.",
+                        13, "individual", 1, "broaster-salchipapa-especial", "bebidas-01")
         );
 
         promocionRepositorio.saveAll(promociones);
-        log.info("Se cargaron {} promociones iniciales.", promociones.size());
+        registrarActualizacion(3);
+        log.info("Se cargaron {} promociones navideñas.", promociones.size());
+    }
+
+    private Promocion promocionNavidena(Map<String, BigDecimal> preciosCarta,
+            String clave, String nombre, String descripcion, int precio, String tamano,
+            int popularidad, String plato, String adicional) {
+        BigDecimal precioOriginal = preciosCarta.get(plato).add(preciosCarta.get(adicional));
+        String categoria = "familiar".equals(tamano) ? "familiares" : "individuales";
+        return Promocion.builder()
+                .id("promo-navidad-" + clave)
+                .nombre(nombre)
+                .descripcion(descripcion)
+                .precio(BigDecimal.valueOf(precio))
+                .precioOriginal(precioOriginal)
+                .insignia("EDICIÓN NAVIDEÑA")
+                .iconoInsignia("snowflake")
+                .tonoInsignia("winter")
+                .tamano(tamano)
+                .filtros("combos," + categoria)
+                .imagen("/images/promotions/navidad-" + clave + ".webp")
+                .popularidad(popularidad)
+                .activa(true)
+                .build();
     }
 }
