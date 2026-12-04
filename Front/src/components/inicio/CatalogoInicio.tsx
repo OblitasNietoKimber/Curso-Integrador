@@ -1,3 +1,7 @@
+import { useEffect, useState } from 'react';
+import { ServicioProductos } from '../../services/ServicioProductos';
+import { soles } from '../../utils/formato';
+import type { Producto } from '../../tipos';
 import { Icon } from '../Icon';
 import { usarCarrito } from '../../hooks/usarCarrito';
 
@@ -8,11 +12,7 @@ const specialties = [
   { key: 'bebidas', title: 'Bebidas y acompañamientos', description: 'El complemento perfecto', categoryId: 'bebidas' },
 ];
 
-const promotions = [
-  { key: 'familiar', label: 'Promo familiar', title: 'Pollo a la brasa', items: ['papas grandes', 'ensalada familiar', 'Inca Kola 1.5 L'], price: '69', id: 'promo-terror-familiar' },
-  { key: 'parrillera', label: 'Promo parrillera', title: 'Parrilla familiar', items: ['papas + ensalada', 'Inca Kola 1.5 L'], price: '89', id: 'promo-parrilla-embrujada' },
-  { key: 'duo', label: 'Dúo de pollos', title: '2 pollos a la brasa', items: ['papas grandes', '2 Inca Kolas 1.5 L'], price: '119', id: 'promo-terror-duo' },
-];
+const promocionesDestacadas = ['combos-02', 'parrillas-11', 'combos-super-oferton'];
 
 function FoodImage({ name, alt }: { name: string; alt: string }) {
   return (
@@ -31,6 +31,21 @@ function FoodImage({ name, alt }: { name: string; alt: string }) {
 
 export function CatalogoInicio({ alNavegar }: { alNavegar: (ruta: string) => void }) {
   const { agregar } = usarCarrito();
+  const [promociones, setPromociones] = useState<Producto[]>([]);
+
+  useEffect(() => {
+    let activo = true;
+    ServicioProductos.obtenerTodos({ categoria: 'combos' }).then(productos => {
+      if (activo) {
+        setPromociones(promocionesDestacadas.flatMap(id => {
+          const producto = productos.find(item => item.id === id);
+          return producto ? [producto] : [];
+        }));
+      }
+    }).catch(() => {});
+    return () => { activo = false; };
+  }, []);
+
 
   return (
     <>
@@ -74,61 +89,36 @@ export function CatalogoInicio({ alNavegar }: { alNavegar: (ruta: string) => voi
             <h2>
               Promociones que <span className="home-script">encienden el antojo</span>
             </h2>
-            <button className="home-more" type="button" onClick={() => alNavegar('/promociones')}>
-              Ver todas las promociones
+            <button className="home-more" type="button" onClick={() => alNavegar('/carta?categoria=combos')}>
+              Ver todos los combos
               <Icon name="arrow" />
             </button>
           </div>
-          <div className="promotion-grid">
-            {promotions.map(item => (
-              <div
-                className={`promotion-card promotion-${item.key}`}
-                key={item.key}
-                role="button"
-                tabIndex={0}
-                onClick={e => {
-                  if (!(e.target as HTMLElement).closest('.promotion-add-button')) {
-                    alNavegar('/promociones');
-                  }
-                }}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    alNavegar('/promociones');
-                  }
-                }}
-                aria-label={`${item.label}: ${item.title}, ${item.items.join(', ')}, S/ ${item.price}.90`}
-              >
-                <FoodImage name={item.key} alt="" />
-                <div className="promotion-copy">
-                  <span className="promotion-label">{item.label}</span>
-                  <h3>{item.title}</h3>
-                  <p>
-                    {item.items.map(line => (
-                      <span key={line}>+ {line}</span>
-                    ))}
-                  </p>
-                  <div className="promotion-price">
-                    <span>S/</span> {item.price}
-                    <sup>.90</sup>
+          {promociones.length > 0 && (
+            <div className="promotion-grid">
+              {promociones.map(producto => (
+                <article className="promotion-card promotion-catalog" key={producto.id}>
+                  <img src={producto.imagen} alt="" loading="lazy" decoding="async" />
+                  <div className="promotion-copy">
+                    <h3>{producto.nombre}</h3>
+                    <p>{producto.descripcion}</p>
+                    <div className="promotion-actions">
+                      <strong className="promotion-price">{soles(producto.precio)}</strong>
+                      <button
+                        type="button"
+                        className="promotion-add-button"
+                        onClick={() => agregar(producto.id, 1)}
+                        aria-label={`Añadir ${producto.nombre} al carrito`}
+                      >
+                        <Icon name="cart" />
+                        Añadir
+                      </button>
+                    </div>
                   </div>
-                </div>
-                <button
-                  type="button"
-                  className="promotion-add-button"
-                  onClick={e => {
-                    e.stopPropagation();
-                    agregar(item.id, 1);
-                  }}
-                  aria-label={`Añadir ${item.title} al carrito`}
-                >
-                  <Icon name="cart" />
-                  <span>
-                    Añadir<span className="promotion-add-extra"> al carrito</span>
-                  </span>
-                </button>
-              </div>
-            ))}
-          </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </>

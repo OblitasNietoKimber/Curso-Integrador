@@ -291,3 +291,23 @@
  .specialty-card, .promotion-card, .specialty-card > img, .promotion-card > img, .round-arrow, .round-arrow svg { transition: none; }
  .specialty-card:hover > img, .promotion-card:hover > img, .specialty-card:hover .round-arrow svg { transform: none; }
 }
+
+.promotion-catalog {
+  aspect-ratio: auto;
+  min-height: 225px;
+  background: #2b1410;
+}
+.promotion-catalog::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(90deg, #26120ff5 0%, #26120fe8 44%, #26120f30 84%);
+}
+.promotion-catalog > img { left: auto; width: 72%; object-position: right; }
+.promotion-catalog .promotion-copy { position: relative; width: 100%; padding: 18px; }
+.promotion-catalog h3 { margin: 0 0 8px; font-size: clamp(19px, 2vw, 25px); white-space: normal; }
+.promotion-catalog p { width: min(76%, 370px); min-height: 0; margin-bottom: 16px; line-height: 1.35; }
+.promotion-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; width: 100%; }
+.promotion-catalog .promotion-price { font-size: clamp(22px, 3vw, 31px); white-space: nowrap; }
+.promotion-catalog .promotion-add-button { position: static; padding: 7px 12px; }
