@@ -39,7 +39,7 @@ public class CargadorDatosIniciales implements CommandLineRunner {
     public void run(String... args) throws Exception {
         actualizarCatalogo();
         ajustarPlatosDeLaCarta();
-        cargarPromociones();
+        cargarPromocionesNavidenas();
     }
 
     private void actualizarCatalogo() throws Exception {
@@ -155,151 +155,70 @@ public class CargadorDatosIniciales implements CommandLineRunner {
         productoRepositorio.saveAll(productos);
     }
 
-    private void cargarPromociones() {
-        if (promocionRepositorio.count() > 0) {
-            log.info("Las promociones ya se encuentran cargadas en la base de datos.");
+    private void cargarPromocionesNavidenas() throws Exception {
+        if (actualizacionAplicada(3)) {
             return;
         }
 
+        List<String> promocionesAnteriores = List.of(
+                "promo-terror-familiar", "promo-parrilla-embrujada", "promo-terror-duo",
+                "promo-combos-08", "promo-combos-12", "promo-combos-04", "promo-pollo-02",
+                "promo-bebidas-02", "promo-acompanamientos-11");
+        promocionRepositorio.findAllById(promocionesAnteriores)
+                .forEach(promocion -> promocion.setActiva(false));
+
+        Map<String, BigDecimal> preciosCarta = new HashMap<>();
+        ClassPathResource recurso = new ClassPathResource("datos/catalog.json");
+        try (InputStream is = recurso.getInputStream()) {
+            objectMapper.readTree(is).required("products").forEach(producto -> preciosCarta.put(
+                    producto.required("id").asText(), producto.required("price").decimalValue()));
+        }
+
         List<Promocion> promociones = List.of(
-            Promocion.builder()
-                .id("promo-terror-familiar")
-                .nombre("Combo Familiar del Terror")
-                .descripcion("1 pollo a la brasa + papas grandes + ensalada familiar + 1 Coca-Cola de 1.5 L + salsas de la casa")
-                .precio(new BigDecimal("64.90"))
-                .precioOriginal(new BigDecimal("89.90"))
-                .insignia("EDICIÓN HALLOWEEN")
-                .iconoInsignia("pumpkin")
-                .tonoInsignia("orange")
-                .tamano("familiar")
-                .filtros("combos,familiares")
-                .imagen("/images/promotions/familiar.webp")
-                .popularidad(3)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-parrilla-embrujada")
-                .nombre("Combo Parrilla Embrujada")
-                .descripcion("1/2 pollo a la brasa + anticuchos + chorizo + papas grandes + ensalada + salsas de la casa")
-                .precio(new BigDecimal("49.90"))
-                .precioOriginal(new BigDecimal("69.90"))
-                .insignia("LA MÁS PEDIDA")
-                .iconoInsignia("flame")
-                .tonoInsignia("red")
-                .tamano("compartir")
-                .filtros("combos,familiares")
-                .imagen("/images/promotions/parrilla.webp")
-                .popularidad(2)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-terror-duo")
-                .nombre("Terror Dúo")
-                .descripcion("2 cuartos de pollo a la brasa + papas medianas + ensalada + 2 Coca-Cola personales + salsas de la casa")
-                .precio(new BigDecimal("34.90"))
-                .precioOriginal(new BigDecimal("52.90"))
-                .insignia("SOLO POR TEMPORADA")
-                .iconoInsignia("clock")
-                .tonoInsignia("orange")
-                .tamano("compartir")
-                .filtros("combos")
-                .imagen("/images/promotions/duo.webp")
-                .popularidad(1)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-combos-08")
-                .nombre("Doble Brasa de Medianoche")
-                .descripcion("2 pollos a la brasa + 2 porciones de papas familiares + 2 ensaladas familiares + 2 gaseosas de 1.5 L")
-                .precio(new BigDecimal("99.90"))
-                .precioOriginal(new BigDecimal("129.90"))
-                .insignia("SOLO POR TEMPORADA")
-                .iconoInsignia("clock")
-                .tonoInsignia("orange")
-                .tamano("familiar")
-                .filtros("combos,familiares")
-                .imagen("/images/carta/products/combos-08.webp")
-                .popularidad(8)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-combos-12")
-                .nombre("Banquete de la Noche")
-                .descripcion("1 pollo entero + 1 porción de anticuchos + 1 chorizo parrillero + papas grandes + ensalada")
-                .precio(new BigDecimal("74.90"))
-                .precioOriginal(new BigDecimal("94.90"))
-                .insignia("LA MÁS PEDIDA")
-                .iconoInsignia("flame")
-                .tonoInsignia("red")
-                .tamano("familiar")
-                .filtros("combos,familiares")
-                .imagen("/images/carta/products/combos-12.webp")
-                .popularidad(7)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-combos-04")
-                .nombre("Combo Brasa y Chaufa Encantado")
-                .descripcion("1/4 de pollo a la brasa + porción generosa de arroz chaufa + papas fritas y cremas")
-                .precio(new BigDecimal("22.90"))
-                .precioOriginal(new BigDecimal("29.90"))
-                .insignia("EDICIÓN HALLOWEEN")
-                .iconoInsignia("pumpkin")
-                .tonoInsignia("orange")
-                .tamano("individual")
-                .filtros("combos,individuales")
-                .imagen("/images/carta/products/combos-04.webp")
-                .popularidad(6)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-pollo-02")
-                .nombre("Cuarto de Brasa del Terror")
-                .descripcion("1/4 de pollo a la brasa con papas fritas, ensalada clásica y salsas peruanas")
-                .precio(new BigDecimal("14.90"))
-                .precioOriginal(new BigDecimal("18.90"))
-                .insignia("SOLO POR TEMPORADA")
-                .iconoInsignia("clock")
-                .tonoInsignia("orange")
-                .tamano("individual")
-                .filtros("individuales")
-                .imagen("/images/carta/products/pollo-02.webp")
-                .popularidad(5)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-bebidas-02")
-                .nombre("Inca Kola para Compartir 1.5 L")
-                .descripcion("Gaseosa Inca Kola 1.5 L helada, el sabor de la peruanidad")
-                .precio(new BigDecimal("8.90"))
-                .precioOriginal(new BigDecimal("12.90"))
-                .insignia("LA MÁS PEDIDA")
-                .iconoInsignia("flame")
-                .tonoInsignia("red")
-                .tamano("compartir")
-                .filtros("bebidas")
-                .imagen("/images/carta/products/bebidas-02.webp")
-                .popularidad(4)
-                .activa(true)
-                .build(),
-            Promocion.builder()
-                .id("promo-acompanamientos-11")
-                .nombre("Salchipapas del Terror")
-                .descripcion("Papas fritas crujientes con salchicha Frankfurt premium y variedad de cremas")
-                .precio(new BigDecimal("21.90"))
-                .precioOriginal(new BigDecimal("29.90"))
-                .insignia("EDICIÓN HALLOWEEN")
-                .iconoInsignia("pumpkin")
-                .tonoInsignia("orange")
-                .tamano("compartir")
-                .filtros("acompanamientos")
-                .imagen("/images/carta/products/acompanamientos-11.webp")
-                .popularidad(3)
-                .activa(true)
-                .build()
+                promocionNavidena(preciosCarta, "mostro", "Mostro Navideño",
+                        "Mostro de pollo a la brasa con chaufa, papas fritas, ensalada y Coca-Cola personal.",
+                        21, "individual", 6, "pollo-mostro", "bebidas-03"),
+                promocionNavidena(preciosCarta, "nochebuena", "Combo Nochebuena",
+                        "Oferta de pollo entero con papas fritas, ensalada, gaseosa de 1.5 L y trío de cremas.",
+                        64, "familiar", 5, "combos-02", "salsas-11"),
+                promocionNavidena(preciosCarta, "parrilla", "Parrilla en Familia",
+                        "Parrilla familiar con jarra de chicha morada y una porción extra de papas fritas.",
+                        95, "familiar", 4, "parrillas-11", "acompanamientos-03"),
+                promocionNavidena(preciosCarta, "broaster", "Broaster para Compartir",
+                        "Combo Broaster #2 con dos piezas, papas fritas, ensalada, gaseosa personal y papas extra.",
+                        27, "familiar", 3, "broaster-combo-2", "acompanamientos-03"),
+                promocionNavidena(preciosCarta, "chijaukay", "Chijaukay Festivo",
+                        "Chijaukay de pollo con arroz salteado al wok y chicha morada personal.",
+                        21, "individual", 2, "chaufas-chijaukay", "bebidas-05"),
+                promocionNavidena(preciosCarta, "salchipapa", "Salchipapa de Navidad",
+                        "Salchipapa especial con huevo frito, ensalada e Inca Kola personal.",
+                        13, "individual", 1, "broaster-salchipapa-especial", "bebidas-01")
         );
 
         promocionRepositorio.saveAll(promociones);
-        log.info("Se cargaron {} promociones iniciales.", promociones.size());
+        registrarActualizacion(3);
+        log.info("Se cargaron {} promociones navideñas.", promociones.size());
+    }
+
+    private Promocion promocionNavidena(Map<String, BigDecimal> preciosCarta,
+            String clave, String nombre, String descripcion, int precio, String tamano,
+            int popularidad, String plato, String adicional) {
+        BigDecimal precioOriginal = preciosCarta.get(plato).add(preciosCarta.get(adicional));
+        String categoria = "familiar".equals(tamano) ? "familiares" : "individuales";
+        return Promocion.builder()
+                .id("promo-navidad-" + clave)
+                .nombre(nombre)
+                .descripcion(descripcion)
+                .precio(BigDecimal.valueOf(precio))
+                .precioOriginal(precioOriginal)
+                .insignia("EDICIÓN NAVIDEÑA")
+                .iconoInsignia("snowflake")
+                .tonoInsignia("winter")
+                .tamano(tamano)
+                .filtros("combos," + categoria)
+                .imagen("/images/promotions/navidad-" + clave + ".webp")
+                .popularidad(popularidad)
+                .activa(true)
+                .build();
     }
 }

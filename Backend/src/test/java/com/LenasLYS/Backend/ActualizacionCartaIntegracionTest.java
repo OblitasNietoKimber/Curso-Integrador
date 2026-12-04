@@ -2,8 +2,10 @@ package com.LenasLYS.Backend;
 
 import com.LenasLYS.Backend.configuracion.CargadorDatosIniciales;
 import com.LenasLYS.Backend.modelo.Producto;
+import com.LenasLYS.Backend.modelo.Promocion;
 import com.LenasLYS.Backend.repositorio.CategoriaRepositorio;
 import com.LenasLYS.Backend.repositorio.ProductoRepositorio;
+import com.LenasLYS.Backend.repositorio.PromocionRepositorio;
 import com.LenasLYS.Backend.servicio.ProductoServicio;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
@@ -24,6 +26,7 @@ class ActualizacionCartaIntegracionTest {
     @Autowired private CargadorDatosIniciales cargador;
     @Autowired private CategoriaRepositorio categorias;
     @Autowired private ProductoRepositorio productos;
+    @Autowired private PromocionRepositorio promociones;
     @Autowired private ProductoServicio servicio;
     @Autowired private EntityManager entityManager;
     @Autowired private JdbcTemplate jdbcTemplate;
@@ -98,5 +101,37 @@ class ActualizacionCartaIntegracionTest {
         lokoActualizado.setDescripcion("Ajuste posterior");
         cargador.run();
         assertThat(productos.findById("pollo-loko").orElseThrow().getDescripcion()).isEqualTo("Ajuste posterior");
+    }
+
+    @Test
+    void instalaLasSeisPromocionesNavidenasConPreciosDeLaCarta() throws Exception {
+        promociones.save(Promocion.builder().id("promo-terror-familiar").nombre("Promoción anterior")
+                .precio(new BigDecimal("64.90")).build());
+        promociones.save(Promocion.builder().id("promo-del-local").nombre("Promoción del local")
+                .precio(new BigDecimal("15.00")).build());
+        entityManager.flush();
+        jdbcTemplate.update("UPDATE actualizaciones_catalogo SET aplicado = FALSE WHERE version = 3");
+
+        cargador.run();
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(promociones.findById("promo-terror-familiar").orElseThrow().getActiva()).isFalse();
+        assertThat(promociones.findById("promo-del-local").orElseThrow().getActiva()).isTrue();
+        var navidenas = promociones.findByActivaTrueOrderByPopularidadDesc().stream()
+                .filter(promocion -> promocion.getId().startsWith("promo-navidad-"))
+                .toList();
+        assertThat(navidenas).extracting(Promocion::getId).containsExactly(
+                "promo-navidad-mostro", "promo-navidad-nochebuena", "promo-navidad-parrilla",
+                "promo-navidad-broaster", "promo-navidad-chijaukay", "promo-navidad-salchipapa");
+        assertThat(navidenas).extracting(p -> p.getPrecio().intValueExact())
+                .containsExactly(21, 64, 95, 27, 21, 13);
+        assertThat(navidenas).extracting(p -> p.getPrecioOriginal().intValueExact())
+                .containsExactly(23, 67, 99, 29, 23, 15);
+
+        navidenas.get(0).setPrecio(new BigDecimal("22.00"));
+        cargador.run();
+        assertThat(promociones.findById("promo-navidad-mostro").orElseThrow().getPrecio())
+                .isEqualByComparingTo("22.00");
     }
 }

@@ -141,7 +141,7 @@ Por defecto, el backend busca conectarse a `localhost:5432/lenas_sabores` con us
 
 Al arrancar, `CargadorDatosIniciales` lee `datos/catalog.json` y aplica la carta de **10 categorías y 101 productos** a bases nuevas y existentes. Conserva el stock de los productos existentes y desactiva los productos anteriores retirados de la carta. La actualización se registra una sola vez para que los cambios posteriores desde Administración se conserven al reiniciar.
 
-Las **9 promociones de temporada** se cargan cuando todavía no hay promociones registradas.
+La actualización de temporada carga **6 promociones navideñas** y desactiva la campaña anterior.
 
 ---
 
