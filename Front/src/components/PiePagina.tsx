@@ -91,7 +91,7 @@ export function PiePagina({ alNavegar }: PropiedadesPiePagina) {
 
         <div className="footer-bottom">
           <span>
-            © {ANIO_ACTUAL} Loko Brasa. Todos los derechos reservados.
+            © {ANIO_ACTUAL} Loko Brasa · Leñas y Sabores. Pollería en Carabayllo, Lima.
           </span>
           <span>
             Sabor peruano, en cada brasa.{' '}
