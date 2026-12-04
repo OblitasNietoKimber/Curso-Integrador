@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,97 +32,88 @@ public class CargadorDatosIniciales implements CommandLineRunner {
     private final ProductoRepositorio productoRepositorio;
     private final PromocionRepositorio promocionRepositorio;
     private final ObjectMapper objectMapper;
+    private final JdbcTemplate jdbcTemplate;
 
     @Override
-    @Transactional
-    public void run(String... args) {
-        try {
-            cargarCategoriasYProductos();
-            cargarPromociones();
-        } catch (Exception e) {
-            log.error("Error al cargar datos iniciales del catálogo: {}", e.getMessage(), e);
-        }
+    @Transactional(rollbackFor = Exception.class)
+    public void run(String... args) throws Exception {
+        actualizarCatalogo();
+        cargarPromociones();
     }
 
-    private void cargarCategoriasYProductos() throws Exception {
-        if (categoriaRepositorio.count() > 0 && productoRepositorio.count() > 0) {
-            log.info("Las categorías y productos ya se encuentran cargados en la base de datos.");
+    private void actualizarCatalogo() throws Exception {
+        Boolean aplicado = jdbcTemplate.queryForObject(
+                "SELECT aplicado FROM actualizaciones_catalogo WHERE version = 1 FOR UPDATE",
+                Boolean.class);
+        if (Boolean.TRUE.equals(aplicado)) {
             return;
         }
 
         ClassPathResource recurso = new ClassPathResource("datos/catalog.json");
-        if (!recurso.exists()) {
-            log.warn("No se encontró el archivo datos/catalog.json para la carga inicial.");
-            return;
-        }
-
         try (InputStream is = recurso.getInputStream()) {
-            JsonNode raiz = objectMapper.readTree(is);
+            JsonNode catalogo = objectMapper.readTree(is);
+            Map<String, Categoria> categorias = cargarCategorias(catalogo.required("categories"));
+            cargarProductos(catalogo.required("products"), categorias);
 
-            // 1. Cargar Categorías
-            JsonNode nodoCategorias = raiz.path("categories");
-            Map<String, Categoria> mapaCategorias = new HashMap<>();
-            int ordenCat = 1;
-            for (JsonNode nodoCat : nodoCategorias) {
-                String id = nodoCat.path("id").asText();
-                String nombre = nodoCat.path("nombre").isMissingNode() ? nodoCat.path("name").asText() : nodoCat.path("nombre").asText();
-                String icono = nodoCat.path("icon").asText();
+            List<String> retirados = new ArrayList<>();
+            catalogo.required("retiredProductIds").forEach(nodo -> retirados.add(nodo.asText()));
+            productoRepositorio.findAllById(retirados).forEach(producto -> producto.setActivo(false));
 
-                Categoria categoria = Categoria.builder()
-                        .id(id)
-                        .nombre(nombre)
-                        .icono(icono)
-                        .orden(ordenCat++)
-                        .activa(true)
-                        .build();
-
-                categoria = categoriaRepositorio.save(categoria);
-                mapaCategorias.put(id, categoria);
-            }
-            log.info("Se cargaron {} categorías iniciales.", mapaCategorias.size());
-
-            // 2. Cargar Productos
-            JsonNode nodoProductos = raiz.path("products");
-            List<Producto> listaProductos = new ArrayList<>();
-            for (JsonNode nodoProd : nodoProductos) {
-                String id = nodoProd.path("id").asText();
-                String catId = nodoProd.path("category").asText();
-                Categoria categoria = mapaCategorias.get(catId);
-                if (categoria == null) {
-                    categoria = categoriaRepositorio.findById(catId).orElse(null);
-                }
-                if (categoria == null) continue;
-
-                String nombre = nodoProd.path("name").asText();
-                String descripcion = nodoProd.path("description").asText();
-                BigDecimal precio = BigDecimal.valueOf(nodoProd.path("price").asDouble());
-                String tamano = nodoProd.path("size").asText("individual");
-                int popular = nodoProd.path("popular").asInt(0);
-                boolean esNuevo = nodoProd.path("isNew").asBoolean(false);
-                boolean esPromo = nodoProd.path("promo").asBoolean(false);
-                String imagen = nodoProd.path("image").asText();
-
-                Producto producto = Producto.builder()
-                        .id(id)
-                        .categoria(categoria)
-                        .nombre(nombre)
-                        .descripcion(descripcion)
-                        .precio(precio)
-                        .tamano(tamano)
-                        .popularidad(popular)
-                        .esNuevo(esNuevo)
-                        .esPromocion(esPromo)
-                        .imagen(imagen)
-                        .stock(100)
-                        .activo(true)
-                        .build();
-
-                listaProductos.add(producto);
-            }
-
-            productoRepositorio.saveAll(listaProductos);
-            log.info("Se cargaron {} productos iniciales.", listaProductos.size());
+            jdbcTemplate.update("UPDATE actualizaciones_catalogo SET aplicado = TRUE WHERE version = 1");
+            log.info("Catálogo actualizado con {} productos.", catalogo.required("products").size());
         }
+    }
+
+    private Map<String, Categoria> cargarCategorias(JsonNode datos) {
+        Map<String, Categoria> categorias = new HashMap<>();
+        int orden = 1;
+        for (JsonNode nodo : datos) {
+            String id = nodo.required("id").asText();
+            Categoria categoria = categoriaRepositorio.findById(id)
+                    .orElseGet(() -> Categoria.builder().id(id).build());
+            categoria.setNombre(nodo.required("name").asText());
+            categoria.setIcono(nodo.required("icon").asText());
+            categoria.setOrden(orden++);
+            categoria.setActiva(true);
+            categorias.put(id, categoriaRepositorio.save(categoria));
+        }
+        return categorias;
+    }
+
+    private void cargarProductos(JsonNode datos, Map<String, Categoria> categorias) {
+        List<String> ids = new ArrayList<>();
+        datos.forEach(nodo -> ids.add(nodo.required("id").asText()));
+        Map<String, Producto> existentes = new HashMap<>();
+        productoRepositorio.findAllById(ids).forEach(producto -> existentes.put(producto.getId(), producto));
+
+        List<Producto> productos = new ArrayList<>();
+        for (JsonNode nodo : datos) {
+            String id = nodo.required("id").asText();
+            String categoriaId = nodo.required("category").asText();
+            Categoria categoria = categorias.get(categoriaId);
+            if (categoria == null) {
+                throw new IllegalStateException("Categoría desconocida para el producto " + id + ": " + categoriaId);
+            }
+
+            Producto producto = existentes.get(id);
+            if (producto == null) {
+                producto = Producto.builder()
+                        .id(id)
+                        .esNuevo(nodo.path("isNew").asBoolean())
+                        .esPromocion(nodo.path("promo").asBoolean())
+                        .build();
+            }
+            producto.setCategoria(categoria);
+            producto.setNombre(nodo.required("name").asText());
+            producto.setDescripcion(nodo.required("description").asText());
+            producto.setPrecio(nodo.required("price").decimalValue());
+            producto.setTamano(nodo.required("size").asText());
+            producto.setPopularidad(nodo.required("popular").asInt());
+            producto.setImagen(nodo.required("image").asText());
+            producto.setActivo(true);
+            productos.add(producto);
+        }
+        productoRepositorio.saveAll(productos);
     }
 
     private void cargarPromociones() {
