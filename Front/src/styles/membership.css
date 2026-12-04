@@ -9,7 +9,7 @@
 .membership-coming { display: block; margin-top: 10px; font-size: 11px; color: #655854; }
 .membership-showcase { position: relative; height: clamp(270px, 25vw, 435px); min-width: 0; }
 .membership-pass { position: absolute; width: 40%; aspect-ratio: 1.35; top: 20%; padding: 4% 3%; border-radius: 14px; color: #fff4df; box-shadow: 0 16px 24px #44271b26; overflow: hidden; isolation: isolate; }
-.membership-pass img { position: relative; width: 56%; height: auto; filter: url('#footer-logo-color'); z-index: 1; }
+.membership-pass img { position: relative; width: 28%; height: auto; z-index: 1; }
 .pass-circle { position: absolute; right: -16%; top: 12%; width: 54%; aspect-ratio: 1; border: 1px solid #ffffff35; border-radius: 50%; display: grid; place-items: center; }
 .pass-circle::after { content: ''; position: absolute; inset: 12%; border: 1px solid #ffffff35; border-radius: 50%; }
 .pass-circle svg { width: 50%; height: 50%; stroke-width: 1; opacity: .55; }
@@ -18,12 +18,11 @@
 .pass-rank strong { font-family: Caveat, cursive; font-size: clamp(28px, 3.3vw, 64px); font-weight: 800; line-height: 1.15; }
 .pass-bottom { position: absolute; bottom: 8%; left: 8%; font-size: clamp(5px, .5vw, 9px); }
 .pass-chispa { left: 1%; background: #f6ecdd; color: #422e21; transform: rotate(-5deg); }
-.pass-chispa img { filter: none; }
 .pass-chispa .pass-circle, .pass-chispa .pass-circle::after { border-color: #b9987759; }
 .pass-chispa .pass-circle { color: #b6624c; }
 .pass-brasa { left: 29%; top: 8%; width: 44%; background: #ba0013; transform: rotate(-4deg); z-index: 2; }
 .pass-fuego { right: 0; background: #25221d; color: #eac081; transform: rotate(5deg); }
-.pass-fuego img { margin-left: 36%; }
+.pass-fuego img { margin-left: 64%; }
 .pass-fuego .pass-rank { align-items: flex-end; }
 .pass-fuego .pass-circle { right: auto; left: -16%; }
 .pass-fuego .pass-bottom { left: auto; right: 8%; }
@@ -58,7 +57,7 @@
   .membership-join { font-size: 15px; min-height: 44px; padding: 10px 18px; }
   .membership-showcase { height: clamp(170px, 49vw, 295px); margin-top: 22px; }
   .membership-pass { border-radius: 8px; }
-  .membership-pass img { width: 64%; }
+  .membership-pass img { width: 30%; }
   .pass-rank strong { font-size: clamp(25px, 7vw, 42px); }
   .pass-rank > span { font-size: clamp(5px, 1.4vw, 8px); letter-spacing: .08em; }
   .pass-bottom { font-size: clamp(4px, 1.2vw, 7px); letter-spacing: .06em; }

@@ -110,7 +110,7 @@ function CajaWorkspace({ onNavigate }: { onNavigate: (path: string) => void }) {
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
-    document.title = (titles[section] || "Caja") + " | Leñas y Sabores";
+    document.title = (titles[section] || "Caja") + " | Loko Brasa";
   }, [section]);
   useEffect(() => {
     if (!message || failed) return;
@@ -180,7 +180,7 @@ function CajaWorkspace({ onNavigate }: { onNavigate: (path: string) => void }) {
             navigate("/");
           }}
         >
-          <img src="/images/logo.webp" alt="Leñas y Sabores" />
+          <img src="/images/logo.webp" alt="Loko Brasa" />
         </a>
         <div className="ops-area-label">Caja</div>
         <nav
@@ -234,7 +234,7 @@ function CajaWorkspace({ onNavigate }: { onNavigate: (path: string) => void }) {
             navigate("/");
           }}
         >
-          <img src="/images/logo.webp" alt="Leñas y Sabores" />
+          <img src="/images/logo.webp" alt="Loko Brasa" />
         </a>
         <span className="ops-workspace-status">
           <span

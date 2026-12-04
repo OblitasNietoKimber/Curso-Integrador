@@ -9,7 +9,7 @@ import { KitchenTimes } from './KitchenTimes';
 import { CuentaCocina } from './CuentaCocina';
 import { OrderDetail, Stats } from '../caja/OperationsUI';
 import { Icon, type IconName } from '../caja/OperationsVisuals';
-import { kitchenDay, kitchenDuration } from '../../services/kitchenHelpers';
+import { kitchenDay, kitchenAverageToday, kitchenAverageLabel } from '../../services/kitchenMetrics';
 import '../../services/referenceStyles';
 import '../../styles/kitchen-board.css';
 import '../../styles/kitchen-reference.css';
@@ -76,16 +76,15 @@ function CocinaWorkspace({ onNavigate, section }: { onNavigate: (path: string) =
     } finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
   const title = sections.find(([path]) => path === section)?.[1];
-  useEffect(() => { document.title = `${title || 'Cocina'} | Leñas y Sabores`; }, [title]);
-  const complete = orders.filter(o => o.ready && o.accepted);
-  const average = complete.length ? Math.round(complete.reduce((sum, o) => sum + kitchenDuration(o), 0) / complete.length) : 0;
+  useEffect(() => { document.title = `${title || 'Cocina'} | Loko Brasa`; }, [title]);
+  const average = kitchenAverageToday(orders, today);
   const selected = orders.find(o => o.id === detail);
   const activeOrders = orders.filter(o => !['Entregado', 'Cancelado'].includes(o.status) &&
     (!o.paid || ['Recibido', 'En preparación'].includes(o.status)));
   function navigate(path: string) { setMenu(false); onNavigate(path); }
   return <div className="ops-root ops-workspace ops-reference cocina-workspace" data-page={'cocina/' + section} aria-busy={busy || loading}>
     <aside className={'ops-sidebar' + (menu ? ' cocina-menu-open' : '')} aria-label="Menú de Cocina">
-      <a className="ops-brand" href="/" onClick={e => { e.preventDefault(); navigate('/'); }}><img src="/images/logo.webp" alt="Leñas y Sabores" /></a>
+      <a className="ops-brand" href="/" onClick={e => { e.preventDefault(); navigate('/'); }}><img src="/images/logo.webp" alt="Loko Brasa" /></a>
       <div className="ops-area-label">Cocina</div>
       <nav className="ops-side-navigation" aria-label="Navegación Cocina">{sections.map(([path, label, icon]) => <button key={path} className={section === path ? 'active' : ''} aria-current={section === path ? 'page' : undefined} onClick={() => navigate('/cocina' + (path ? '/' + path : ''))}><Icon name={icon}/>{label}</button>)}</nav>
       {user && <CuentaCocina user={user} onNavigate={navigate}/>}
@@ -105,10 +104,10 @@ function CocinaWorkspace({ onNavigate, section }: { onNavigate: (path: string) =
           {label:'Nuevos',value:activeOrders.filter(o=>o.status==='Recibido').length,icon:'receipt'},
           {label:'En preparación',value:activeOrders.filter(o=>o.status==='En preparación').length,icon:'chef',tone:'gold'},
           {label:section==='historial'?'Preparados hoy':'Listos para Caja',value:orders.filter(o=>section==='historial'?o.ready&&kitchenDay(o.ready)===today:!o.paid&&o.status==='Listo').length,icon:'check',tone:'green'},
-          {label:'Tiempo promedio',value:`${average} min`,icon:'clock',tone:'blue'},
+          {label:'Tiempo promedio de hoy',value:average.minutes === null ? '—' : kitchenAverageLabel(average.minutes),icon:'clock',tone:'blue',hint:average.count ? `${average.count} ${average.count === 1 ? 'pedido preparado' : 'pedidos preparados'}` : 'Sin pedidos preparados'},
         ]}/></div>
         <div inert={busy || undefined}>
-          {section===''?<KitchenBoard orders={activeOrders} target={25} onDetail={o=>setDetail(o.id)} onStatus={(id,s)=>void advance(id,s)} navigate={navigate}/>:section==='pedidos'?<KitchenIncoming orders={activeOrders} target={25} onDetail={o=>setDetail(o.id)} onStatus={(id,s)=>void advance(id,s)}/>:section==='historial'?<KitchenHistory orders={orders} onDetail={o=>setDetail(o.id)}/>:<KitchenTimes orders={orders} target={25} onDetail={o=>setDetail(o.id)} onStatus={(id,s)=>void advance(id,s)}/>}
+          {section===''?<KitchenBoard orders={activeOrders} target={25} onDetail={o=>setDetail(o.id)} onStatus={(id,s)=>void advance(id,s)} navigate={navigate}/>:section==='pedidos'?<KitchenIncoming orders={activeOrders} target={25} onDetail={o=>setDetail(o.id)} onStatus={(id,s)=>void advance(id,s)}/>:section==='historial'?<KitchenHistory orders={orders} onDetail={o=>setDetail(o.id)}/>:<KitchenTimes orders={orders} today={today} target={25} onDetail={o=>setDetail(o.id)} onStatus={(id,s)=>void advance(id,s)}/>}
         </div>
       </>}
       {selected && <OrderDetail order={selected} onClose={()=>setDetail(null)}/>}

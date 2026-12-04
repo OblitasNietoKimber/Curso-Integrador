@@ -54,17 +54,17 @@ export function BarraNavegacion({
       <a
         className="brand"
         href="/"
-        aria-label="Leñas y Sabores, inicio"
+        aria-label="Loko Brasa, inicio"
         onClick={e => {
           e.preventDefault();
           navigate('/');
         }}
       >
         <img
-          src="/images/logo.webp"
-          alt="Leñas y Sabores — Pollos & Parrillas"
-          width="2048"
-          height="682"
+          src={seccionActiva === 'Promociones' ? '/images/promotions/logo-navideno.webp' : '/images/logo.webp'}
+          alt="Loko Brasa"
+          width="255"
+          height="322"
         />
       </a>
 
@@ -108,17 +108,17 @@ export function BarraNavegacion({
             >
               <Icon name="search" />
             </a>
-            <button
-              type="button"
-              className="carta-cart-toggle"
-              aria-label={`Ver pedido, ${cantidadTotal} productos`}
-              onClick={() => navigate('/carrito')}
-            >
-              <Icon name="cart" />
-              {cantidadTotal > 0 && <span>{cantidadTotal}</span>}
-            </button>
           </>
         )}
+        <button
+          type="button"
+          className="carta-cart-toggle"
+          aria-label={`Ver pedido, ${cantidadTotal} productos`}
+          onClick={() => navigate('/carrito')}
+        >
+          <Icon name="cart" />
+          {cantidadTotal > 0 && <span>{cantidadTotal}</span>}
+        </button>
 
         <a
           className="login-link"

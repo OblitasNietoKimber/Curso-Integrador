@@ -1,4 +1,5 @@
 import { iconFor } from "../../services/operationsVisualNames";
+import { ProductImage } from '../ProductImage';
 import { dateText } from "../../services/operationsFiles";
 import type { ReactNode } from "react";
 import { Icon, PaymentMark, type IconName } from "./OperationsVisuals";
@@ -257,7 +258,7 @@ export function OrderCard({
         </strong>
       </div>
       <div className="ops-order-products">
-        <img src={order.items[0]?.product.image} alt="" />
+        <ProductImage src={order.items[0]?.product.image} />
         <div>
           {order.items.slice(0, 4).map((line) => (
             <p key={line.product.id}>
@@ -322,7 +323,7 @@ export function OrderDetail({
       <div className="ops-detail-lines">
         {order.items.map((line) => (
           <div key={line.product.id}>
-            <img src={line.product.image} alt="" />
+            <ProductImage src={line.product.image} />
             <span>
               {line.count} {line.product.name}
             </span>

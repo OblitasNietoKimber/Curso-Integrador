@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { crearPedidoWeb } from '../services/pedidosApi';
+import { ServicioProductos } from '../services/ServicioProductos';
 import { EstadoPedido } from '../components/carrito/EstadoPedido';
 import type { Pedido } from '../services/cajaApi';
 import { Icon } from '../components/Icon';
@@ -7,7 +8,7 @@ import { soles } from '../utils/formato';
 import { usarCarrito } from '../hooks/usarCarrito';
 import { useSession } from '../services/session';
 import { useAccount } from '../features/account/accountStore';
-import type { ItemCarrito } from '../tipos';
+import type { ItemCarrito, Producto } from '../tipos';
 
 interface PropiedadesPaginaCarrito {
   alNavegar: (ruta: string) => void;
@@ -43,29 +44,7 @@ interface ConfirmedReceipt {
 
 const steps = ['Carrito', 'Dirección y entrega', 'Método de pago', 'Confirmación'];
 
-const suggestions = [
-  {
-    id: 'acompanamientos-03',
-    name: 'Papas Nativas Rústicas',
-    description: 'Papas nativas fritas en corte rústico, con sal de mar.',
-    price: 14.9,
-    image: '/images/carta/products/acompanamientos-03.webp',
-  },
-  {
-    id: 'acompanamientos-06',
-    name: 'Tequeños a la Brasa (8 und)',
-    description: 'Rellenos de pollo a la brasa deshilachado y queso.',
-    price: 18.9,
-    image: '/images/carta/products/acompanamientos-06.webp',
-  },
-  {
-    id: 'salsas-01',
-    name: 'Ají Pollero Tradicional (250 ml)',
-    description: 'El clásico ají de la casa.',
-    price: 8.9,
-    image: '/images/carta/products/salsas-01.webp',
-  },
-];
+const productosSugeridos = ['acompanamientos-03', 'acompanamientos-06', 'salsas-01'];
 
 export function PaginaCarrito({ alNavegar }: PropiedadesPaginaCarrito) {
   const {
@@ -82,6 +61,21 @@ export function PaginaCarrito({ alNavegar }: PropiedadesPaginaCarrito) {
   const { profile, addresses } = useAccount();
 
   const [step, setStep] = useState(0);
+  const [suggestions, setSuggestions] = useState<Producto[]>([]);
+
+  useEffect(() => {
+    let activo = true;
+    Promise.allSettled(productosSugeridos.map(id => ServicioProductos.obtenerPorId(id)))
+      .then(resultados => {
+        if (activo) {
+          setSuggestions(resultados.flatMap(resultado =>
+            resultado.status === 'fulfilled' ? [resultado.value] : [],
+          ));
+        }
+      });
+    return () => { activo = false; };
+  }, []);
+
   const [sending, setSending] = useState(false);
   const sendingLock = useRef(false);
   const requestId = useRef(crypto.randomUUID());
@@ -1329,7 +1323,7 @@ export function PaginaCarrito({ alNavegar }: PropiedadesPaginaCarrito) {
         </div>
 
         {/* Recomendaciones adicionales solo en el paso 0 */}
-        {step === 0 && (
+        {step === 0 && suggestions.length > 0 && (
           <section className="cart-recommendations" aria-labelledby="recommendations-title">
             <div className="checkout-panel-heading">
               <h2 id="recommendations-title">
@@ -1347,16 +1341,16 @@ export function PaginaCarrito({ alNavegar }: PropiedadesPaginaCarrito) {
             <div>
               {suggestions.map(product => (
                 <article key={product.id}>
-                  <img src={product.image} alt={product.name} width="160" height="120" />
+                  <img src={product.imagen} alt={product.nombre} width="160" height="120" />
                   <div>
-                    <h3>{product.name}</h3>
-                    <p>{product.description}</p>
-                    <strong>{soles(product.price)}</strong>
+                    <h3>{product.nombre}</h3>
+                    <p>{product.descripcion}</p>
+                    <strong>{soles(product.precio)}</strong>
                     <button
                       className="checkout-outline"
                       type="button"
                       onClick={() => agregar(product.id, 1)}
-                      aria-label={`Agregar ${product.name}`}
+                      aria-label={`Agregar ${product.nombre}`}
                     >
                       + Agregar
                     </button>
