@@ -38,14 +38,12 @@ public class CargadorDatosIniciales implements CommandLineRunner {
     @Transactional(rollbackFor = Exception.class)
     public void run(String... args) throws Exception {
         actualizarCatalogo();
+        ajustarPlatosDeLaCarta();
         cargarPromociones();
     }
 
     private void actualizarCatalogo() throws Exception {
-        Boolean aplicado = jdbcTemplate.queryForObject(
-                "SELECT aplicado FROM actualizaciones_catalogo WHERE version = 1 FOR UPDATE",
-                Boolean.class);
-        if (Boolean.TRUE.equals(aplicado)) {
+        if (actualizacionAplicada(1)) {
             return;
         }
 
@@ -59,9 +57,50 @@ public class CargadorDatosIniciales implements CommandLineRunner {
             catalogo.required("retiredProductIds").forEach(nodo -> retirados.add(nodo.asText()));
             productoRepositorio.findAllById(retirados).forEach(producto -> producto.setActivo(false));
 
-            jdbcTemplate.update("UPDATE actualizaciones_catalogo SET aplicado = TRUE WHERE version = 1");
+            registrarActualizacion(1);
             log.info("Catálogo actualizado con {} productos.", catalogo.required("products").size());
         }
+    }
+
+    private void ajustarPlatosDeLaCarta() throws Exception {
+        if (actualizacionAplicada(2)) {
+            return;
+        }
+
+        List<String> porciones = List.of("pollo-02", "pollo-05");
+        List<String> platos = List.of(
+                "pollo-loko", "pollo-combo-extremo", "chaufas-tipakay", "chaufas-chijaukay", "criollo-bistec");
+        List<String> ids = new ArrayList<>(porciones);
+        ids.addAll(platos);
+        Map<String, Producto> existentes = new HashMap<>();
+        productoRepositorio.findAllById(ids).forEach(producto -> existentes.put(producto.getId(), producto));
+        ClassPathResource recurso = new ClassPathResource("datos/catalog.json");
+        try (InputStream is = recurso.getInputStream()) {
+            for (JsonNode nodo : objectMapper.readTree(is).required("products")) {
+                String id = nodo.required("id").asText();
+                Producto producto = existentes.get(id);
+                if (producto == null) {
+                    continue;
+                }
+                producto.setImagen(nodo.required("image").asText());
+                if (platos.contains(id)) {
+                    producto.setDescripcion(nodo.required("description").asText());
+                }
+            }
+        }
+
+        productoRepositorio.findById("parrillas-milanesa").ifPresent(producto -> producto.setActivo(false));
+        registrarActualizacion(2);
+    }
+
+    private boolean actualizacionAplicada(int version) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+                "SELECT aplicado FROM actualizaciones_catalogo WHERE version = ? FOR UPDATE",
+                Boolean.class, version));
+    }
+
+    private void registrarActualizacion(int version) {
+        jdbcTemplate.update("UPDATE actualizaciones_catalogo SET aplicado = TRUE WHERE version = ?", version);
     }
 
     private Map<String, Categoria> cargarCategorias(JsonNode datos) {

@@ -61,4 +61,42 @@ class ActualizacionCartaIntegracionTest {
         entityManager.clear();
         assertThat(productos.findById("bebidas-01").orElseThrow().getPrecio()).isEqualByComparingTo("6.00");
     }
+
+    @Test
+    void corrigeLosPlatosEnUnaBaseConLaCartaYaCargada() throws Exception {
+        var cuarto = productos.findById("pollo-02").orElseThrow();
+        cuarto.setImagen("/images/carta/products/pollo-02.webp");
+        cuarto.setDescripcion("Descripción personalizada");
+        var polloLoko = productos.findById("pollo-loko").orElseThrow();
+        polloLoko.setDescripcion("Descripción anterior");
+        polloLoko.setPrecio(new BigDecimal("21.00"));
+        polloLoko.setStock(7);
+        var parrillas = categorias.findById("parrillas").orElseThrow();
+        productos.save(Producto.builder().id("parrillas-milanesa").categoria(parrillas)
+                .nombre("Milanesa").precio(new BigDecimal("20.00")).build());
+        entityManager.flush();
+        jdbcTemplate.update("UPDATE actualizaciones_catalogo SET aplicado = FALSE WHERE version = 2");
+
+        cargador.run();
+        entityManager.flush();
+        entityManager.clear();
+
+        var cuartoActualizado = productos.findById("pollo-02").orElseThrow();
+        assertThat(cuartoActualizado.getImagen()).endsWith("/pollo-05.webp");
+        assertThat(cuartoActualizado.getDescripcion()).isEqualTo("Descripción personalizada");
+        assertThat(productos.findById("pollo-05").orElseThrow().getImagen()).endsWith("/pollo-02.webp");
+        var lokoActualizado = productos.findById("pollo-loko").orElseThrow();
+        assertThat(lokoActualizado.getDescripcion()).contains("papas fritas y ensalada");
+        assertThat(lokoActualizado.getImagen()).endsWith("/pollo-loko-v2.webp");
+        assertThat(lokoActualizado.getPrecio()).isEqualByComparingTo("21.00");
+        assertThat(lokoActualizado.getStock()).isEqualTo(7);
+        assertThat(productos.findById("parrillas-milanesa").orElseThrow().getActivo()).isFalse();
+        assertThat(servicio.filtrar(null, null, "POLLO", "popular"))
+                .extracting(com.LenasLYS.Backend.dto.ProductoDTO::getId)
+                .contains("pollo-02", "pollo-loko", "chaufas-tipakay", "combos-02");
+
+        lokoActualizado.setDescripcion("Ajuste posterior");
+        cargador.run();
+        assertThat(productos.findById("pollo-loko").orElseThrow().getDescripcion()).isEqualTo("Ajuste posterior");
+    }
 }

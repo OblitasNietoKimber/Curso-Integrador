@@ -62,7 +62,7 @@
       "popular": 64,
       "isNew": false,
       "promo": false,
-      "image": "/images/carta/products/pollo-05.webp"
+      "image": "/images/carta/products/pollo-02.webp"
     },
     {
       "id": "pollo-02",
@@ -74,7 +74,7 @@
       "popular": 199,
       "isNew": false,
       "promo": true,
-      "image": "/images/carta/products/pollo-02.webp"
+      "image": "/images/carta/products/pollo-05.webp"
     },
     {
       "id": "pollo-03",
@@ -128,13 +128,13 @@
       "id": "pollo-loko",
       "category": "pollo",
       "name": "Pollo Loko",
-      "description": "Un cuarto de pollo a la brasa acompañado de chorizo y plátano frito.",
+      "description": "Un cuarto de pollo a la brasa con chorizo, plátano frito, papas fritas y ensalada.",
       "price": 20.0,
       "size": "individual",
       "popular": 0,
       "isNew": false,
       "promo": false,
-      "image": "/images/carta/products/pollo-loko.webp"
+      "image": "/images/carta/products/pollo-loko-v2.webp"
     },
     {
       "id": "pollo-sabrosito",
@@ -152,13 +152,13 @@
       "id": "pollo-combo-extremo",
       "category": "pollo",
       "name": "Combo Extremo",
-      "description": "Un cuarto de pollo a la brasa acompañado de anticucho y chorizo.",
+      "description": "Un cuarto de pollo a la brasa acompañado de anticucho, chorizo, papas fritas y ensalada.",
       "price": 22.0,
       "size": "individual",
       "popular": 0,
       "isNew": false,
       "promo": false,
-      "image": "/images/carta/products/pollo-combo-extremo.webp"
+      "image": "/images/carta/products/pollo-combo-extremo-v2.webp"
     },
     {
       "id": "parrillas-pechuga-oregano",
@@ -231,18 +231,6 @@
       "isNew": true,
       "promo": false,
       "image": "/images/carta/products/parrillas-09.webp"
-    },
-    {
-      "id": "parrillas-milanesa",
-      "category": "parrillas",
-      "name": "Milanesa",
-      "description": "Filete empanizado y dorado con papas fritas y ensalada.",
-      "price": 20.0,
-      "size": "individual",
-      "popular": 0,
-      "isNew": false,
-      "promo": false,
-      "image": "/images/carta/products/parrillas-milanesa.webp"
     },
     {
       "id": "parrillas-05",
@@ -584,25 +572,25 @@
       "id": "chaufas-tipakay",
       "category": "chaufas",
       "name": "Tipakay",
-      "description": "Trozos de pollo crocante bañados en salsa agridulce.",
+      "description": "Trozos de pollo crocante bañados en salsa agridulce, acompañados de arroz salteado al wok.",
       "price": 17.0,
       "size": "individual",
       "popular": 0,
       "isNew": false,
       "promo": false,
-      "image": "/images/carta/products/chaufas-tipakay.webp"
+      "image": "/images/carta/products/chaufas-tipakay-v2.webp"
     },
     {
       "id": "chaufas-chijaukay",
       "category": "chaufas",
       "name": "Chijaukay",
-      "description": "Trozos de pollo crocante bañados en una salsa salada al estilo chifa.",
+      "description": "Trozos de pollo crocante bañados en salsa salada al estilo chifa, acompañados de arroz salteado al wok.",
       "price": 17.0,
       "size": "individual",
       "popular": 0,
       "isNew": false,
       "promo": false,
-      "image": "/images/carta/products/chaufas-chijaukay.webp"
+      "image": "/images/carta/products/chaufas-chijaukay-v2.webp"
     },
     {
       "id": "saltados-01",
@@ -656,13 +644,13 @@
       "id": "criollo-bistec",
       "category": "saltados",
       "name": "Bistec",
-      "description": "Bistec de res de 250 g.",
+      "description": "Bistec de res de 250 g con papas fritas, arroz blanco y ensalada.",
       "price": 22.0,
       "size": "individual",
       "popular": 0,
       "isNew": false,
       "promo": false,
-      "image": "/images/carta/products/criollo-bistec.webp"
+      "image": "/images/carta/products/criollo-bistec-v2.webp"
     },
     {
       "id": "criollo-bistec-pobre",
@@ -1307,6 +1295,7 @@
     "parrillas-02",
     "parrillas-07",
     "parrillas-08",
+    "parrillas-milanesa",
     "pollo-06",
     "pollo-07",
     "pollo-08",
